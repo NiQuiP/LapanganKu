@@ -6,15 +6,15 @@
 <header class="topbar"><div class="shell topbar-inner">
     <a class="brand" href="{{ route('home') }}"><span class="brand-icon" aria-hidden="true"></span> LapanganKu</a>
     <nav aria-label="Navigasi utama">
-        <a href="{{ route('courts.index') }}">Cari Lapangan</a>
+        <a href="{{ route('courts.index') }}" @if(request()->routeIs('courts.*')) aria-current="page" @endif>Cari Lapangan</a>
         <a href="{{ route('mabar') }}" @if(request()->routeIs('mabar')) aria-current="page" @endif>Open Mabar</a>
         @switch(auth()->user()?->role)
-            @case('CUSTOMER') <a href="{{ route('booking.index') }}">Booking Saya</a> @break
+            @case('CUSTOMER') <a href="{{ route('booking.index') }}" @if(request()->routeIs('booking.*')) aria-current="page" @endif>Booking Saya</a> @break
             @case('OWNER') <a href="{{ route('owner.dashboard') }}">Portal Mitra</a> @break
             @case('ADMIN') <a href="{{ route('admin.dashboard') }}">Portal Admin</a> @break
             @default <a href="{{ route('login') }}">Booking Saya</a>
         @endswitch
-        <a href="{{ route('help') }}">Bantuan</a>
+        <a href="{{ route('help') }}" @if(request()->routeIs('help')) aria-current="page" @endif>Bantuan</a>
     </nav>
     <a class="account-link" href="{{ auth()->check() ? route('profile') : route('login') }}">{{ auth()->check() ? 'Akun Saya' : 'Masuk' }}</a>
 </div></header>

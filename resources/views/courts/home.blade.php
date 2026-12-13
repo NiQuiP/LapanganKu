@@ -1,5 +1,5 @@
 <x-layouts.site>
-    <section class="hero" @if($courts->first()?->images->first()) style="--hero-image: url('{{ $courts->first()->images->first()->image_url }}')" @endif>
+    <section class="hero" @if($courts->first()?->images->first()) style="--hero-image: url('{{ asset($courts->first()->images->first()->image_url) }}')" @endif>
         <div class="hero-content"><p class="eyebrow">Platform reservasi olahraga</p><h1>Main kapan saja, di mana saja</h1><p>Temukan lapangan terbaik dengan booking instan.</p><a class="button" href="{{ route('courts.index') }}">Cari Lapangan</a></div>
         <span class="hero-circle" aria-hidden="true"></span>
     </section>

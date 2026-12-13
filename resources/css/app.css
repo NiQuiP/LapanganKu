@@ -144,25 +144,6 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
     .search { grid-template-columns: repeat(2,minmax(0,1fr)); }
     .dashboard { grid-template-columns: 178px minmax(0,1fr); }
 }
-@media(max-width: 620px) {
-    .topbar-inner { flex-wrap: wrap; padding-block: 12px; }
-    .topbar nav { order: 2; width: 100%; justify-content: start; gap: 8px 17px; }
-    .brand { font-size: 1.26rem; }
-    .page { padding-top: 25px; }
-    .hero-content { padding: 24px; }
-    .hero-circle { display: none; }
-    .hero-content > p:not(.eyebrow) { margin: 18px 0; }
-    .home-courts { margin-top: 32px; }
-    .home-courts > h2 { margin-bottom: 22px; }
-    .split, .card-grid, .dashboard, .form-grid, .auth-page { grid-template-columns: minmax(0,1fr); }
-    .auth-intro { min-height: 0; gap: 20px; }
-    .auth-intro ul { display: none; }
-    .sidebar nav { display: flex; flex-wrap: wrap; }
-    .sidebar nav a { padding: 7px; }
-    .metric-grid { grid-template-columns: minmax(0,1fr); }
-    .slot-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-    .panel { padding: 17px; }
-}
 @media print { .topbar, .button, .text-link { display: none; } }
 .settings-form { display: grid; gap: 20px; max-width: 1040px; margin-top: 46px; }
 .settings-form > label:not(.preference-row) { margin-bottom: 20px; }
@@ -173,3 +154,56 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 .preference-switch::after { content: ''; display: block; width: 20px; height: 20px; border-radius: 50%; background: white; }
 .preference-switch:checked { background: var(--green); }
 .preference-switch:checked::after { transform: translateX(22px); }
+
+
+@media (max-width: 640px) {
+    .shell { width: calc(100% - 32px); }
+    .topbar-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding-block: 5px 8px; }
+    .brand { font-size: 1.23rem; }
+    .account-link { grid-column: 2; grid-row: 1; min-height: 44px; display: flex; align-items: center; }
+    .topbar nav { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; border-top: 1px solid var(--line); padding-top: 6px; }
+    .topbar nav a { display: grid; place-items: center; text-align: center; min-height: 44px; padding: 4px; font-size: .75rem; line-height: 1.2; border-radius: 8px; }
+    .topbar nav a[aria-current] { color: #086238; background: var(--mint); font-weight: 700; }
+    .page { padding-block: 24px 40px; }
+    .hero { min-height: 238px; border-radius: 16px; }
+    .hero-content { padding: 20px; }
+    .hero h1 { font-size: clamp(1.7rem, 7vw, 2.2rem); margin-top: 14px; }
+    .hero-circle { display: none; }
+    .hero-content > p:not(.eyebrow) { margin: 14px 0 20px; font-size: .95rem; }
+    .home-courts { margin-top: 26px; }
+    .home-courts > h2 { margin-bottom: 16px; font-size: 1.35rem; }
+    .split, .card-grid, .dashboard, .form-grid, .auth-page, .search { grid-template-columns: minmax(0, 1fr); }
+    .split, .card-grid { gap: 14px; }
+    .search { gap: 12px; }
+    .panel { padding: 16px; }
+    .court-card { gap: 12px; }
+    .court-caption p { margin-top: 8px; }
+    .court-link { display: flex; align-items: center; min-height: 44px; padding-top: 0; }
+    .photo-first .court-photo img, .court-photo img { height: auto; aspect-ratio: 2.65; }
+    .venue-hero { min-height: 200px; border-radius: 14px; }
+    .venue-hero div { padding: 24px 16px; }
+    .schedule-section { margin-top: 28px; }
+    .date-form > label { flex: 1 1 130px; }
+    .slot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .slot span { min-height: 44px; align-content: center; }
+    .split > *, .inline-form > *, .data-row > *, .details dd { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+    .payment-option { min-height: 48px; }
+    .auth-intro { min-height: 0; gap: 16px; }
+    .auth-intro h1 { font-size: 1.65rem; }
+    .auth-intro p { margin-top: 12px; }
+    .auth-intro ul { display: none; }
+    .auth-main { padding: 24px 16px 38px; }
+    .sidebar { padding: 16px; }
+    .sidebar > p { margin: 14px 0 8px; }
+    .sidebar nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+    .sidebar nav a, .sidebar-logout { min-height: 44px; padding: 8px; font-size: .84rem; }
+    .sidebar-logout { margin-top: 4px; width: fit-content; }
+    .dashboard-content { padding: 24px 16px 40px; }
+    .metric-grid { grid-template-columns: minmax(0, 1fr); }
+    .settings-form { margin-top: 24px; gap: 12px; }
+    .settings-form > label:not(.preference-row) { margin-bottom: 8px; }
+    .settings-submit { margin-top: 12px; }
+    .preference-row { min-height: 76px; }
+    .pill { min-height: 32px; }
+    :is(input:not([type=checkbox],[type=radio]), select, textarea) { font-size: 16px; min-height: 44px; }
+}

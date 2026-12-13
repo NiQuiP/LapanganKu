@@ -22,3 +22,7 @@ Figma menolak akses file sumber. Implementasi memakai ekspor PNG lokal di `DESIG
 Palet hijau, panel putih, latar `#f5f8f6`, sidebar biru tua, dan komposisi desktop diturunkan dari PNG. Tipografi menggunakan fallback sistem. Foto demo WebP menggunakan area foto dari tiga kartu C04. Semua teks, kontrol, garis, panel, dan lingkaran hero dirender dengan HTML/CSS. Layout disusun ulang pada layar sempit. Prototype Figma, token aslinya, dan aset resolusi penuh masih belum tersedia.
 
 Filter visual tambahan, buat dan gabung sesi Open Mabar, split bill, check-in QR, loyalitas, penerapan preferensi personalisasi, dan fitur komunitas berada di luar MVP issue. Tidak ada tombol tanpa handler untuk fitur tersebut.
+
+### Adaptasi mobile
+
+Ekspor lokal tidak memuat frame Android. Tampilan HP mengadaptasi frame desktop yang tersedia, dengan navigasi tetap terlihat, satu kolom untuk kartu dan checkout, serta menu pengaturan dua kolom. Kecocokan dengan frame Android Figma belum diverifikasi.
