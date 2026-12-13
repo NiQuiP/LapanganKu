@@ -5,10 +5,14 @@
             <a @class(['pill', 'positive' => request('status', '') === $status]) href="{{ route('booking.index', array_filter(['status' => $status])) }}">{{ $label }}</a>
         @endforeach
     </nav>
-    <section class="panel"><h2>Riwayat transaksi</h2>
+    <section class="panel booking-history"><h2 class="desktop-copy">Riwayat transaksi</h2>
         @forelse($bookings as $booking)
+            @php($court = $booking->items->first()->slot->court)
             <a class="data-row" href="{{ route($booking->status === 'PENDING' ? 'checkout' : 'booking.show', $booking) }}">
-                <span><strong>{{ $booking->items->first()->slot->court->name }}</strong><small>{{ $booking->items->min('slot.start_at')->tz('Asia/Jakarta')->locale('id')->isoFormat('D MMMM YYYY') }} · {{ $booking->booking_code }}</small></span>
+                @if($court->images->first())
+                    <img class="mobile-history-photo" src="{{ $court->images->first()->image_url }}" alt="">
+                @endif
+                <span class="history-caption"><strong>{{ $court->name }}</strong><small>{{ $booking->items->min('slot.start_at')->tz('Asia/Jakarta')->locale('id')->isoFormat('D MMMM YYYY') }} · {{ $booking->booking_code }}</small></span>
                 <x-status :value="$booking->status" />
             </a>
         @empty <p class="muted">Belum ada booking dengan status ini. <a class="text-link" href="{{ route('courts.index') }}">Cari lapangan</a></p>@endforelse

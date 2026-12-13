@@ -20,7 +20,7 @@ class BookingController extends Controller
         (clone $query)->where('status', 'PENDING')->where('expires_at', '<=', $this->bookings->clock())
             ->eachById(fn (Booking $booking) => $this->bookings->expire($booking->id));
         $history = $query->when($filter['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
-            ->with('items.slot.court')->latest()->paginate(12)->withQueryString();
+            ->with('items.slot.court.images')->latest()->paginate(12)->withQueryString();
 
         return $request->is('api/*') ? response()->json($history) : view('bookings.index', ['bookings' => $history]);
     }
@@ -77,7 +77,7 @@ class BookingController extends Controller
 
         return $booking->status === 'PENDING'
             ? redirect()->route('checkout', $booking)->withErrors(['payment' => 'Pembayaran simulasi gagal. Silakan coba lagi.'])
-            : redirect()->route('booking.show', $booking);
+            : redirect()->route('booking.show', ['booking' => $booking, 'berhasil' => 1]);
     }
 
     public function cancel(Request $request, Booking $booking)
@@ -85,7 +85,7 @@ class BookingController extends Controller
         Gate::authorize('view', $booking);
         $booking = $this->bookings->cancel($booking);
 
-        return $request->is('api/*') ? response()->json($booking) : redirect()->route('booking.show', $booking);
+        return $request->is('api/*') ? response()->json($booking) : redirect()->route('booking.show', ['booking' => $booking, 'berhasil' => 1]);
     }
 
     private function allowMock(): void
