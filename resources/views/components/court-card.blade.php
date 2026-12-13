@@ -6,6 +6,6 @@
             @if($photoFirst)<span>{{ $court->sport->name }}</span>@endif
         </a>
     @endif
-    <div class="court-caption"><h3>{{ $court->name }}</h3><p class="muted">{{ $court->venue->address }} · mulai <x-idr :amount="$court->price_per_hour" />/jam</p></div>
+    <div class="court-caption"><h3><a href="{{ route('courts.show', $court) }}">{{ $court->name }}</a></h3><p class="muted">{{ $court->venue->address }} · mulai <x-idr :amount="$court->price_per_hour" />/jam</p></div>
     <a class="text-link court-link" href="{{ route('courts.show', $court) }}">Lihat selengkapnya <span aria-hidden="true">›</span></a>
 </article>

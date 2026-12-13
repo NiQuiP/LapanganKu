@@ -7,11 +7,12 @@
 <body class="auth-page">
 <section class="auth-intro">
     <a class="brand" href="{{ route('home') }}"><span class="brand-icon" aria-hidden="true"></span> LapanganKu</a>
-    <div><h1>Olahraga lebih dekat.<br>Booking lebih cepat.</h1><p>Dari cari lapangan sampai check-in, semuanya terhubung dalam satu pengalaman.</p></div>
+    <div class="desktop-copy"><h1>Olahraga lebih dekat.<br>Booking lebih cepat.</h1><p>Dari cari lapangan sampai check-in, semuanya terhubung dalam satu pengalaman.</p></div>
+    <div class="mobile-copy"><h1>{{ $register ? 'Daftar Akun' : 'Masuk Customer' }}</h1><p>Platform olahraga terhubung untuk semua.</p></div>
     <ul><li>✓ Booking instan &amp; aman</li><li>✓ Pilihan venue tepercaya</li><li>✓ E-ticket tanpa antre</li></ul>
 </section>
 <main class="auth-main">
-    <h2>{{ $register ? 'Buat akun baru' : 'Masuk ke LapanganKu' }}</h2>
+    <h2><span class="desktop-copy">{{ $register ? 'Buat akun baru' : 'Masuk ke LapanganKu' }}</span><span class="mobile-copy">{{ $register ? 'Daftar Akun' : 'Masuk Customer' }}</span></h2>
     <p class="muted lead">{{ $register ? 'Daftar gratis dan mulai aktivitas olahraga kamu.' : 'Masukkan email dan kata sandi untuk melanjutkan.' }}</p>
     <x-messages />
     <form method="post" action="{{ $register ? route('register', $continuation) : route('login', $continuation) }}" class="stack" x-data="{ submitting: false }" @submit="submitting = true" :aria-busy="submitting">

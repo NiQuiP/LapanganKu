@@ -36,6 +36,7 @@ Route::middleware(['auth', RequireRole::class.':CUSTOMER'])->group(function () {
     Route::match(['put', 'delete'], '/favorit', [Account::class, 'favorite'])->name('favorites.save');
 });
 Route::middleware(['auth', RequireRole::class])->group(function () {
+    Route::view('/profil/pengaturan', 'account.settings')->name('profile.settings');
     Route::get('/profil', [Account::class, 'profile'])->name('profile');
     Route::patch('/profil', [Account::class, 'update'])->name('profile.save');
     Route::view('/profil/keamanan', 'account.security')->name('profile.security');

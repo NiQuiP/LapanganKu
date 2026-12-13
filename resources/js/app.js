@@ -1,9 +1,26 @@
 import Alpine from 'alpinejs';
-import { createIcons, ChevronRight, LayoutDashboard, SearchX, Ticket } from 'lucide';
+import { createIcons, Building2, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, House, LayoutDashboard, Menu, Search, SearchX, Ticket, UserRound } from 'lucide';
 
 window.Alpine = Alpine;
 Alpine.start();
-createIcons({ icons: { ChevronRight, LayoutDashboard, SearchX, Ticket } });
+createIcons({ icons: { Building2, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, House, LayoutDashboard, Menu, Search, SearchX, Ticket, UserRound } });
+
+const mobileMenu = document.querySelector('[data-mobile-menu]');
+if (mobileMenu) {
+    const navigation = document.getElementById(mobileMenu.getAttribute('aria-controls'));
+    const setExpanded = (expanded) => {
+        mobileMenu.setAttribute('aria-expanded', String(expanded));
+        mobileMenu.setAttribute('aria-label', expanded ? 'Tutup menu' : 'Buka menu');
+    };
+
+    mobileMenu.addEventListener('click', () => setExpanded(mobileMenu.getAttribute('aria-expanded') === 'false'));
+    navigation.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            setExpanded(false);
+            mobileMenu.focus();
+        }
+    });
+}
 
 const rupiah = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
 

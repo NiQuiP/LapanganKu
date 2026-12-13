@@ -1,13 +1,31 @@
-@php($confirmed = in_array($booking->status, ['CONFIRMED', 'COMPLETED'], true))
+@php
+    $confirmed = in_array($booking->status, ['CONFIRMED', 'COMPLETED'], true);
+    $showSuccess = $confirmed && request()->boolean('berhasil');
+@endphp
 <x-layouts.site :title="$confirmed ? 'E-ticket LapanganKu' : 'Status booking'">
+    @if($showSuccess)
+        <div class="mobile-success">
+            <h1>Booking berhasil!</h1>
+            <p class="muted lead">Jadwal kamu sudah dikonfirmasi.</p>
+            <x-progress :step="5" />
+            <div class="panel">
+                <span class="success-icon"><i data-lucide="check" aria-hidden="true"></i></span>
+                <h2>Pemesanan berhasil</h2>
+                <p class="muted">{{ $booking->booking_code }}</p>
+            </div>
+            <a class="button wide" href="{{ route('booking.show', $booking) }}">Lihat E-ticket</a>
+        </div>
+    @endif
+    <div @class(['ticket-screen', 'desktop-copy' => $showSuccess])>
     <h1>{{ $confirmed ? 'E-ticket LapanganKu' : 'Status booking' }}</h1>
     <p class="muted lead">{{ $confirmed ? 'Tunjukkan tiket digital ini saat tiba di venue.' : 'Pantau status pesanan dan lihat detail jadwal.' }}</p>
     <x-progress :step="$confirmed ? 5 : 3" />
-    <div class="split">
-        <section class="panel stack">
-            <div class="inline-form"><h2>{{ $confirmed ? 'Tiket digital siap digunakan' : 'Detail pesanan' }}</h2><x-status :value="$booking->status" /></div>
+    <div class="split ticket-layout">
+        <section @class(['panel stack', 'confirmed-ticket' => $confirmed])>
+            <div class="inline-form ticket-status"><h2>{{ $confirmed ? 'Tiket digital siap digunakan' : 'Detail pesanan' }}</h2><x-status :value="$booking->status" /></div>
             @if($confirmed)
                 <div class="ticket"><i data-lucide="ticket" aria-hidden="true"></i><strong>{{ $booking->booking_code }}</strong></div>
+                <p class="mobile-copy ticket-instructions">Tunjukkan kode booking saat tiba di venue.</p>
             @else
                 <p>Kode booking <strong>{{ $booking->booking_code }}</strong></p>
             @endif
@@ -31,5 +49,6 @@
             @endif
         </section>
         <x-summary :amount="$booking->total_price" />
+    </div>
     </div>
 </x-layouts.site>

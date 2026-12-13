@@ -1,7 +1,7 @@
-@props(['title', 'subtitle' => null, 'settings' => false])
+@props(['title', 'subtitle' => null, 'settings' => false, 'overview' => false])
 <!doctype html><html lang="id">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ $title }} · LapanganKu</title>@vite(['resources/css/app.css','resources/js/app.js'])</head>
-<body class="dashboard">
+<body @class(['dashboard', 'mobile-settings' => $settings, 'mobile-portal' => !$settings])>
 @php
     $role = auth()->user()->role;
     $settingsLinks = ['profile' => 'Profil Akun', 'profile.security' => 'Keamanan', 'notifications' => 'Notifikasi', 'profile.privacy' => 'Privasi & Bantuan'];
@@ -11,7 +11,15 @@
         default => $settingsLinks,
     };
 @endphp
-<aside class="sidebar">
+<aside @class(['sidebar', 'settings-overview-sidebar' => $overview])>
+    @if($settings)
+        <div class="mobile-settings-header">
+            <a href="{{ route($overview ? 'home' : 'profile.settings') }}" aria-label="{{ $overview ? 'Kembali ke LapanganKu' : 'Kembali ke Pengaturan Akun' }}"><i data-lucide="chevron-left" aria-hidden="true"></i></a>
+            <span>Pengaturan Akun</span>
+        </div>
+    @else
+        <span class="mobile-portal-role">{{ $role === 'OWNER' ? 'Mitra' : 'Admin' }}</span>
+    @endif
     <a class="brand" href="{{ route('home') }}"><span class="brand-icon" aria-hidden="true"></span> LapanganKu</a>
     <p>{{ $settings ? 'Pengaturan' : match($role) { 'OWNER' => 'Portal Mitra', 'ADMIN' => 'Portal Admin', default => 'Pengaturan' } }}</p>
     <nav aria-label="{{ $settings ? 'Menu pengaturan' : 'Navigasi dashboard' }}">
@@ -25,4 +33,5 @@
     <form method="post" action="{{ route('logout') }}">@csrf <button class="sidebar-logout">Keluar</button></form>
 </aside>
 <main class="dashboard-content"><x-messages /><h1>{{ $title }}</h1>@if($subtitle)<p class="muted lead">{{ $subtitle }}</p>@endif{{ $slot }}</main>
+@if(!$settings)<x-mobile-nav :portal="$role" />@endif
 </body></html>

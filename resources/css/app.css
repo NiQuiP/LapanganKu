@@ -156,54 +156,162 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 .preference-switch:checked::after { transform: translateX(22px); }
 
 
+.mobile-copy, .mobile-menu-toggle, .mobile-bottom-nav, .mobile-home-search,
+.mobile-settings-header, .mobile-portal-role, .mobile-results, .mobile-date-rail,
+.mobile-total, .mobile-history-photo, .mobile-mabar-banner, .mobile-next-payment, .mobile-success, .mobile-filter-toggle { display: none; }
+
+.search-extra { display: contents; }
+
 @media (max-width: 640px) {
-    .shell { width: calc(100% - 32px); }
-    .topbar-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding-block: 5px 8px; }
-    .brand { font-size: 1.23rem; }
-    .account-link { grid-column: 2; grid-row: 1; min-height: 44px; display: flex; align-items: center; }
-    .topbar nav { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; border-top: 1px solid var(--line); padding-top: 6px; }
-    .topbar nav a { display: grid; place-items: center; text-align: center; min-height: 44px; padding: 4px; font-size: .75rem; line-height: 1.2; border-radius: 8px; }
+    :root { --mobile-nav-height: calc(60px + env(safe-area-inset-bottom, 0px)); }
+    .desktop-copy { display: none !important; }
+    .mobile-copy { display: revert; }
+    .shell { width: calc(100% - 36px); }
+    .mobile-site, .mobile-portal { padding-bottom: var(--mobile-nav-height); }
+    .topbar-inner { position: relative; min-height: 66px; padding: 0; display: grid; grid-template-columns: 1fr auto; align-items: center; }
+    .brand { font-size: 1.31rem; }
+    .mobile-menu-toggle { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; color: #536b80; }
+    .mobile-menu-toggle svg { width: 17px; height: 17px; }
+    .topbar .account-link, .topbar nav { display: none; }
+    .topbar .mobile-menu-toggle[aria-expanded="true"] + nav { display: grid; position: absolute; z-index: 5; top: calc(100% - 2px); inset-inline: 0; gap: 0; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: white; box-shadow: 0 8px 20px #112a3f18; }
+    .topbar nav a { display: flex; align-items: center; min-height: 44px; padding: 8px 10px; border-radius: 8px; }
     .topbar nav a[aria-current] { color: #086238; background: var(--mint); font-weight: 700; }
-    .page { padding-block: 24px 40px; }
-    .hero { min-height: 238px; border-radius: 16px; }
-    .hero-content { padding: 20px; }
-    .hero h1 { font-size: clamp(1.7rem, 7vw, 2.2rem); margin-top: 14px; }
-    .hero-circle { display: none; }
-    .hero-content > p:not(.eyebrow) { margin: 14px 0 20px; font-size: .95rem; }
-    .home-courts { margin-top: 26px; }
-    .home-courts > h2 { margin-bottom: 16px; font-size: 1.35rem; }
+    .mobile-bottom-nav { position: fixed; z-index: 10; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); min-height: var(--mobile-nav-height); padding-bottom: env(safe-area-inset-bottom, 0px); background: white; border-top: 1px solid var(--line); }
+    .mobile-bottom-nav a { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 48px; color: #536b80; font-size: .68rem; }
+    .mobile-bottom-nav a[aria-current] { color: #08743e; font-weight: 750; }
+    .mobile-bottom-nav a svg { width: 13px; height: 13px; flex: none; }
+    .page { padding-block: 24px 24px; }
+    .page > h1, .dashboard-content > h1, .mobile-court-title h1, .schedule-section > h2 { font-size: 1.57rem; letter-spacing: -.024em; }
+    .lead { margin: 10px 0 22px; font-size: .88rem; }
+    .hero { min-height: 221px; border-radius: 22px; background: var(--ink); align-items: start; }
+    .hero::before, .hero-circle { display: none; }
+    .hero-content { padding: 23px 18px; }
+    .hero h1 { margin-top: 22px; font-size: clamp(1.6rem, 7vw, 1.92rem); line-height: 1.16; }
+    .hero .eyebrow { font-size: .68rem; }
+    .hero-content > p:not(.eyebrow) { margin: 20px 0 0; font-size: .83rem; color: #c4dfd9; }
+    .mobile-home-search, .mobile-results, .mobile-date-rail { display: block; }
+    .mobile-home-search { margin-top: 24px; }
+    .mobile-home-search form { display: flex; align-items: center; background: white; border-radius: 14px; min-height: 66px; padding-inline: 12px; }
+    .mobile-home-search input { order: 2; background: white; border: 0; padding-left: 4px; }
+    .mobile-home-search button { display: grid; place-items: center; min-width: 34px; min-height: 44px; color: var(--muted); }
+    .mobile-home-search button svg { width: 16px; height: 16px; }
+    .mobile-home-search h2 { margin-top: 24px; }
+    .mobile-home-search .chips { margin: 10px 0 0; }
+    .mobile-home-search .chips a, .page > .chips a { flex: 1 0 auto; max-width: 100%; }
+    .home-courts { margin-top: 24px; }
+    .home-courts > h2, .mobile-results { margin-bottom: 14px; font-size: 1.21rem; }
     .split, .card-grid, .dashboard, .form-grid, .auth-page, .search { grid-template-columns: minmax(0, 1fr); }
-    .split, .card-grid { gap: 14px; }
-    .search { gap: 12px; }
+    .split, .card-grid, .search { gap: 12px; }
     .panel { padding: 16px; }
-    .court-card { gap: 12px; }
-    .court-caption p { margin-top: 8px; }
-    .court-link { display: flex; align-items: center; min-height: 44px; padding-top: 0; }
-    .photo-first .court-photo img, .court-photo img { height: auto; aspect-ratio: 2.65; }
-    .venue-hero { min-height: 200px; border-radius: 14px; }
-    .venue-hero div { padding: 24px 16px; }
-    .schedule-section { margin-top: 28px; }
+    .search { grid-template-columns: minmax(0, 1fr) auto; padding: 12px; gap: 8px; }
+    .search-term input { background: white !important; }
+    .mobile-filter-toggle { display: inline-flex; }
+    .search:not(.filters-open) .search-extra { display: none; }
+    .search-extra, .search-submit { grid-column: 1 / -1; }
+    .search.filters-open .search-extra { display: grid; gap: 8px; }
+    .court-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; padding: 12px; min-height: 88px; border-radius: 16px; }
+    .court-caption { order: 0; padding: 0; overflow-wrap: anywhere; }
+    .court-caption h3 { font-size: .98rem; }
+    .court-caption p { margin-top: 7px; font-size: .76rem; }
+    .court-caption a { display: inline-block; padding-block: 5px; }
+    .court-card:not(:has(.court-photo)) .court-caption { grid-column: 1 / -1; }
+    .court-card .court-photo { grid-column: 1; grid-row: 1; border-radius: 11px; }
+    .court-card .court-photo img { width: 63px; height: 63px; object-fit: cover; }
+    .court-photo span, .court-card .court-link { display: none; }
+    .venue-hero { min-height: 208px; border-radius: 16px; }
+    .venue-hero div { padding: 28px 18px; }
+    .venue-hero h2 { text-transform: uppercase; }
+    .mobile-court-title .steps { margin: 10px 0 8px; }
+    .mobile-court-title p { margin-top: 10px; }
+    .court-detail-page .detail > .summary { padding: 18px; }
+    .court-detail-page .detail > .summary h2 { margin-top: 10px; }
+    .court-detail-page:not(:has(#jadwal:target)) .schedule-section { display: none; }
+    .court-detail-page:has(#jadwal:target) .detail { display: none; }
+    .court-detail-page:has(#jadwal:target) .schedule-section { margin-top: 0; }
+    .schedule-section { margin-top: 30px; scroll-margin-top: 12px; }
+    .schedule-picker { background: transparent; padding: 0; }
+    .mobile-date-rail .chips { gap: 6px; }
     .date-form > label { flex: 1 1 130px; }
-    .slot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .slot span { min-height: 44px; align-content: center; }
+    .slot-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    .slot span { min-height: 44px; align-content: center; text-align: center; background: white; border: 0; border-radius: 22px; padding: 5px; font-size: .72rem; }
+    .steps { margin-block: 16px; }
     .split > *, .inline-form > *, .data-row > *, .details dd { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
-    .payment-option { min-height: 48px; }
-    .auth-intro { min-height: 0; gap: 16px; }
-    .auth-intro h1 { font-size: 1.65rem; }
-    .auth-intro p { margin-top: 12px; }
+    .checkout-main { background: transparent; padding: 0; gap: 15px; }
+    .checkout-detail { background: white; border-radius: 16px; padding: 18px; }
+    .checkout-detail h2 { margin-bottom: 9px; }
+    .checkout-detail dd { text-align: right; }
+    .checkout-layout > .summary, .ticket-layout > .summary { display: none; }
+    .mobile-total { display: flex; justify-content: space-between; align-items: center; background: var(--mint); border-radius: 15px; padding: 14px 18px; min-height: 62px; }
+    .mobile-total strong { font-size: 1.25rem; color: #08743e; }
+    .payment-option { min-height: 44px; }
+    .mobile-next-payment { display: flex; }
+    .desktop-payment-options { display: none; }
+    .mobile-success { display: grid; }
+    .mobile-success > .panel { text-align: center; min-height: 310px; align-content: center; margin-bottom: 18px; }
+    .mobile-success .success-icon { display: grid; place-items: center; width: 128px; height: 128px; border-radius: 18px; color: var(--green); background: var(--mint); margin: 0 auto 26px; }
+    .mobile-success .success-icon svg { width: 62px; height: 62px; stroke-width: 4px; }
+    .mobile-success .panel p { margin-top: 14px; }
+    .checkout-main fieldset { display: grid; gap: 7px; grid-template-columns: 1fr 1fr; }
+    .checkout-main legend { font-weight: 750; margin-bottom: 4px; }
+    .booking-history { display: grid; gap: 10px; background: transparent; padding: 0; }
+    .booking-history .data-row { border: 0; background: white; border-radius: 14px; padding: 12px; gap: 10px; justify-content: start; }
+    .mobile-history-photo { display: block; width: 53px; height: 53px; object-fit: cover; border-radius: 9px; }
+    .history-caption { flex: 1 1 100px; }
+    .confirmed-ticket { text-align: center; }
+    .confirmed-ticket .ticket-status { justify-content: center; }
+    .confirmed-ticket .ticket { min-width: min(178px,100%); border-radius: 18px; margin-block: 8px; }
+    .ticket-instructions { font-weight: 700; }
+    .mobile-mabar-banner { display: grid; place-items: center; text-transform: uppercase; background: var(--mint); color: #0c5a41; min-height: 184px; border-radius: 18px; margin-block: 26px; font-size: 1.35rem; font-weight: 800; }
+    .auth-page { background: var(--ink); grid-template-rows: auto 1fr; }
+    .auth-intro { min-height: 276px; gap: 24px; padding: 30px 26px 42px; align-content: start; }
+    .auth-intro h1 { font-size: 1.82rem; margin-top: 16px; }
+    .auth-intro p { margin-top: 27px; font-size: .82rem; }
     .auth-intro ul { display: none; }
-    .auth-main { padding: 24px 16px 38px; }
-    .sidebar { padding: 16px; }
-    .sidebar > p { margin: 14px 0 8px; }
+    .auth-main { background: var(--surface); height: 100%; align-self: stretch; padding: 31px 22px; border-radius: 26px 26px 0 0; }
+    .auth-main h2 { font-size: 1.57rem; }
+    .auth-main input { background: white !important; border: 0 !important; }
+    .auth-main button { margin-top: 18px; }
+    .sidebar { padding: 0 18px 8px; background: white; color: var(--ink); }
+    .sidebar .brand { color: var(--green); min-height: 66px; }
+    .sidebar > p { display: none; }
     .sidebar nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
-    .sidebar nav a, .sidebar-logout { min-height: 44px; padding: 8px; font-size: .84rem; }
+    .sidebar nav a, .sidebar-logout { min-height: 40px; padding: 8px; font-size: .8rem; }
+    .sidebar nav a[aria-current], .sidebar nav a:hover, .sidebar-logout:hover { color: #08743e; background: var(--mint); }
     .sidebar-logout { margin-top: 4px; width: fit-content; }
-    .dashboard-content { padding: 24px 16px 40px; }
-    .metric-grid { grid-template-columns: minmax(0, 1fr); }
-    .settings-form { margin-top: 24px; gap: 12px; }
+    .mobile-settings .sidebar .brand { display: none; }
+    .mobile-settings-header { display: flex; align-items: center; min-height: 68px; gap: 12px; font-size: 1.15rem; font-weight: 750; }
+    .mobile-settings-header a { display: grid; place-items: center; width: 32px; min-height: 44px; }
+    .mobile-settings-header a svg { width: 20px; height: 20px; }
+    .mobile-portal-role { display: block; float: right; line-height: 66px; font-weight: 800; font-size: .75rem; text-transform: uppercase; }
+    .dashboard-content { padding: 24px 18px 30px; }
+    .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .metric-highlight { order: -1; grid-column: 1 / -1; background: var(--ink); color: white; min-height: 126px; }
+    .metric-highlight h2 { color: #c4dadf; }
+    .metric-highlight strong { font-size: 1.8rem; }
+    .settings-form { margin-top: 24px; gap: 13px; }
     .settings-form > label:not(.preference-row) { margin-bottom: 8px; }
-    .settings-submit { margin-top: 12px; }
+    .settings-submit { margin-top: 16px; }
     .preference-row { min-height: 76px; }
-    .pill { min-height: 32px; }
+    .pill { min-height: 33px; background: white; }
+    .pill.positive { background: var(--mint); }
     :is(input:not([type=checkbox],[type=radio]), select, textarea) { font-size: 16px; min-height: 44px; }
+}
+
+.settings-identity { display: flex; align-items: center; gap: 12px; margin-block: 22px; }
+.settings-identity h2 { font-size: 1rem; }
+.settings-avatar { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; color: var(--green); background: var(--mint); font-size: 1.6rem; font-weight: 750; }
+.settings-links { display: grid; gap: 8px; max-width: 680px; }
+.settings-links .panel { display: grid; grid-template-columns: 42px minmax(0,1fr) 16px; gap: 12px; align-items: center; width: 100%; min-height: 66px; text-align: left; }
+.settings-links .panel > svg { width: 16px; height: 16px; color: var(--green); }
+.settings-links small { display: block; font-size: .76rem; margin-top: 3px; }
+.settings-link-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; background: var(--mint); color: var(--green); }
+.settings-link-icon .brand-icon { width: 14px; height: 14px; }
+.settings-link-icon .brand-icon::after { width: 5px; height: 5px; }
+
+@media (max-width: 640px) {
+    .settings-overview-sidebar > :is(nav, form, .sidebar-logout) { display: none; }
+}
+
+@media print {
+    .mobile-bottom-nav { display: none; }
 }

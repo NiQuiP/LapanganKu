@@ -2,10 +2,13 @@
 <!doctype html>
 <html lang="id">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ $title }} · LapanganKu</title>@vite(['resources/css/app.css','resources/js/app.js'])</head>
-<body>
+<body class="mobile-site">
 <header class="topbar"><div class="shell topbar-inner">
     <a class="brand" href="{{ route('home') }}"><span class="brand-icon" aria-hidden="true"></span> LapanganKu</a>
-    <nav aria-label="Navigasi utama">
+    <button class="mobile-menu-toggle" type="button" aria-controls="site-navigation" aria-expanded="false" aria-label="Buka menu" data-mobile-menu>
+        <i data-lucide="menu" aria-hidden="true"></i>
+    </button>
+    <nav id="site-navigation" aria-label="Navigasi utama">
         <a href="{{ route('courts.index') }}" @if(request()->routeIs('courts.*')) aria-current="page" @endif>Cari Lapangan</a>
         <a href="{{ route('mabar') }}" @if(request()->routeIs('mabar')) aria-current="page" @endif>Open Mabar</a>
         @switch(auth()->user()?->role)
@@ -19,4 +22,5 @@
     <a class="account-link" href="{{ auth()->check() ? route('profile') : route('login') }}">{{ auth()->check() ? 'Akun Saya' : 'Masuk' }}</a>
 </div></header>
 <main class="shell page"><x-messages />{{ $slot }}</main>
+<x-mobile-nav />
 </body></html>

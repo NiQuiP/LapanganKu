@@ -23,6 +23,6 @@ Palet hijau, panel putih, latar `#f5f8f6`, sidebar biru tua, dan komposisi deskt
 
 Filter visual tambahan, buat dan gabung sesi Open Mabar, split bill, check-in QR, loyalitas, penerapan preferensi personalisasi, dan fitur komunitas berada di luar MVP issue. Tidak ada tombol tanpa handler untuk fitur tersebut.
 
-### Adaptasi mobile
+### Acuan mobile
 
-Ekspor lokal tidak memuat frame Android. Tampilan HP mengadaptasi frame desktop yang tersedia, dengan navigasi tetap terlihat, satu kolom untuk kartu dan checkout, serta menu pengaturan dua kolom. Kecocokan dengan frame Android Figma belum diverifikasi.
+Ekspor `DESIGN MOBILE/` menyediakan frame 390 ? 844 px. C04?C08 menjadi acuan navigasi bawah, hero, kartu venue, dan jadwal. C09?C14 menjadi acuan ringkasan biaya, metode pembayaran, riwayat, dan tiket. S04?S09 menjadi acuan formulir pengaturan, sementara menu pengaturan tetap terlihat sesuai permintaan proyek. M04?M09 dan A02?A06 menjadi acuan header, navigasi mitra/admin, dan kartu ringkasan. Data, pembayaran simulasi, dan kode booking tetap berasal dari alur aplikasi. Tampilan visual diterapkan pada rute yang tersedia, termasuk kondisi kosong Open Mabar.

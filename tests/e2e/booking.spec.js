@@ -9,13 +9,14 @@ test('mobile guest keeps slot selection through login and receives a paid ticket
     test.setTimeout(60_000);
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('/');
-    await page.getByRole('link', { name: 'Cari Lapangan' }).last().click();
+    await page.getByRole('navigation', { name: 'Navigasi bawah' }).getByRole('link', { name: 'Cari', exact: true }).click();
     await page.getByRole('link', { name: 'Lihat Arena Futsal Senayan' }).click();
     await expectViewportFit(page);
+    await page.getByRole('link', { name: 'Pilih jadwal' }).click();
     const available = page.locator('label.slot:has(input:enabled) span');
     for (let daysAhead = 1; daysAhead <= 7; daysAhead++) {
         const date = new Date(Date.now() + daysAhead * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
-        await page.getByLabel('Tanggal').fill(date);
+        await page.getByLabel('Tanggal', { exact: true }).fill(date);
         await page.getByRole('button', { name: 'Lihat jadwal' }).click();
         await expect(page).toHaveURL(new RegExp('date=' + date));
         if (await available.count()) break;
@@ -32,10 +33,14 @@ test('mobile guest keeps slot selection through login and receives a paid ticket
     await page.getByRole('button', { name: 'Lanjut ke ringkasan booking' }).click();
     await expect(page).toHaveURL(/checkout/);
     await expectViewportFit(page);
+    await page.getByRole('link', { name: 'Lanjut pembayaran' }).click();
+    await expect(page.getByRole('heading', { name: 'Metode pembayaran' })).toBeVisible();
     await page.getByRole('radio', { name: 'QRIS' }).check();
     await page.getByRole('button', { name: 'Lanjutkan pembayaran' }).click();
     await expectViewportFit(page);
     await page.getByRole('button', { name: 'Simulasikan berhasil' }).click();
+    await expect(page.getByRole('heading', { name: 'Booking berhasil!' })).toBeVisible();
+    await page.getByRole('link', { name: 'Lihat E-ticket' }).click();
     await expect(page.getByRole('heading', { name: 'E-ticket LapanganKu' })).toBeVisible();
     await expectViewportFit(page);
     await expect(page.locator('.ticket')).toContainText('LK-');
@@ -48,7 +53,7 @@ for (const width of [360, 390, 1440]) {
     test('homepage fits viewport ' + width, async ({ page }) => {
         await page.setViewportSize({ width, height: 1024 });
         await page.goto('/');
-        await expect(page.getByRole('heading', { name: 'Main kapan saja, di mana saja' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: /Main kapan saja, di mana saja/ })).toBeVisible();
         await expectViewportFit(page);
         expect(await page.locator('.court-photo img').evaluateAll((images) => images.every((image) => image.complete && image.naturalWidth > 0))).toBe(true);
         const heroImage = await page.locator('.hero').evaluate((hero) => {
@@ -56,7 +61,14 @@ for (const width of [360, 390, 1440]) {
             return background.match(/url\("([^"]+)"\)/)?.[1];
         });
         expect(heroImage).toBeTruthy();
-        expect((await page.request.get(heroImage)).ok()).toBe(true);
+        if (width > 640) {
+            expect((await page.request.get(heroImage)).ok()).toBe(true);
+        } else {
+            await expect(page.getByRole('navigation', { name: 'Navigasi bawah' })).toBeInViewport();
+            await page.getByRole('button', { name: 'Buka menu' }).click();
+            await expect(page.getByRole('navigation', { name: 'Navigasi utama' }).getByRole('link', { name: 'Open Mabar' })).toBeVisible();
+            await page.getByRole('button', { name: 'Tutup menu' }).click();
+        }
         await page.screenshot({ path: 'storage/verification/home-' + width + '.png' });
     });
 }
@@ -67,7 +79,9 @@ test('mobile account navigation stays available across settings', async ({ page 
     await page.getByLabel('Email aktif').fill('customer@lapanganku.test');
     await page.getByLabel('Kata sandi').fill('LapanganKu-Demo!');
     await page.getByRole('button', { name: 'Masuk', exact: true }).click();
-    await page.getByRole('link', { name: 'Akun Saya' }).click();
+    await page.getByRole('navigation', { name: 'Navigasi bawah' }).getByRole('link', { name: 'Profil' }).click();
+    await expect(page.getByRole('heading', { name: 'Pengaturan Akun Customer' })).toBeVisible();
+    await page.getByRole('link', { name: /Profil Saya/ }).click();
 
     const menu = page.getByRole('navigation', { name: 'Menu pengaturan' });
     for (const [label, heading] of [
@@ -82,6 +96,6 @@ test('mobile account navigation stays available across settings', async ({ page 
         await expectViewportFit(page);
     }
 
-    await page.getByRole('link', { name: 'Kembali ke LapanganKu' }).click();
-    await expect(page.getByRole('navigation', { name: 'Navigasi utama' }).getByRole('link', { name: 'Open Mabar' })).toBeVisible();
+    await page.getByRole('link', { name: 'Kembali ke LapanganKu' }).last().click();
+    await expect(page.getByRole('navigation', { name: 'Navigasi bawah' }).getByRole('link', { name: 'Beranda' })).toHaveAttribute('aria-current', 'page');
 });

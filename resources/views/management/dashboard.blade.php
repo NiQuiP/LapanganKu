@@ -1,5 +1,5 @@
 <x-layouts.dashboard :title="$title" subtitle="Pantau aktivitas booking dan pendapatan.">
-    <div class="metric-grid">@foreach($metrics as $name => $value)<article class="panel metric"><h2>{{ $name }}</h2><strong>{{ $value }}</strong></article>@endforeach</div>
+    <div class="metric-grid">@foreach($metrics as $name => $value)<article @class(['panel metric', 'metric-highlight' => $name === 'Pendapatan' || ($name === 'Transaksi' && auth()->user()->role === 'ADMIN')])><h2>{{ $name }}</h2><strong>{{ $value }}</strong></article>@endforeach</div>
     <section class="panel spaced"><h2>Pendapatan 7 hari terakhir</h2>
         <div class="chart">
             @php($peak = max(1, $days->max()))
