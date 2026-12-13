@@ -1,0 +1,22 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+
+class Payment extends Model
+{
+    use HasUuids;
+
+    protected $table = 'payments';
+
+    protected $fillable = ['booking_id', 'amount', 'method', 'provider', 'reference', 'status', 'paid_at'];
+
+    protected $casts = ['paid_at' => 'immutable_datetime'];
+
+    public function booking()
+    {
+        return $this->belongsTo(Booking::class);
+    }
+}

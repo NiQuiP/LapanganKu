@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\ReserveSlots;
+use App\Models\Booking;
+use App\Models\Payment;
+use App\Services\BookingService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+
+class BookingController extends Controller
+{
+    public function __construct(private BookingService $bookings) {}
+
+    public function index(Request $request)
+    {
+        $filter = $request->validate(['status' => ['nullable', 'in:PENDING,CONFIRMED,COMPLETED,EXPIRED,CANCELLED']]);
+        $query = Booking::whereBelongsTo($request->user());
+        (clone $query)->where('status', 'PENDING')->where('expires_at', '<=', $this->bookings->clock())
+            ->eachById(fn (Booking $booking) => $this->bookings->expire($booking->id));
+        $history = $query->when($filter['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
+            ->with('items.slot.court')->latest()->paginate(12)->withQueryString();
+
+        return $request->is('api/*') ? response()->json($history) : view('bookings.index', ['bookings' => $history]);
+    }
+
+    public function store(ReserveSlots $request)
+    {
+        $booking = $this->bookings->reserve($request->user(), $request->validated('slotIds'), $request->validated('idempotencyKey'));
+
+        return $request->is('api/*') ? response()->json($booking, $booking->wasRecentlyCreated ? 201 : 200) : redirect()->route('checkout', $booking);
+    }
+
+    public function show(Request $request, Booking $booking)
+    {
+        Gate::authorize('view', $booking);
+        $this->bookings->expire($booking->id);
+        $booking->refresh()->load(['items.slot.court', 'payments', 'review']);
+
+        return $request->is('api/*') ? response()->json($booking) : view('bookings.show', compact('booking'));
+    }
+
+    public function checkout(Booking $booking)
+    {
+        Gate::authorize('view', $booking);
+        $this->bookings->expire($booking->id);
+        $booking->refresh();
+        if ($booking->status !== 'PENDING') {
+            return redirect()->route('booking.show', $booking);
+        }
+        $booking->load('items.slot.court');
+        $attempt = $booking->payments()->where('status', 'PENDING')->first();
+
+        return view('bookings.checkout', compact('booking', 'attempt'));
+    }
+
+    public function payment(Request $request, Booking $booking)
+    {
+        Gate::authorize('view', $booking);
+        $this->allowMock();
+        $data = $request->validate(['method' => ['required', 'in:QRIS,VA,EWALLET,TRANSFER']]);
+        $payment = $this->bookings->attempt($booking, $data['method']);
+
+        return $request->is('api/*') ? response()->json($payment, $payment->wasRecentlyCreated ? 201 : 200) : redirect()->route('checkout', $booking);
+    }
+
+    public function simulate(Request $request, Payment $payment)
+    {
+        $this->allowMock();
+        Gate::authorize('view', $payment->booking);
+        $data = $request->validate(['success' => ['required', 'boolean']]);
+        $booking = $this->bookings->simulate($payment, (bool) $data['success']);
+        if ($request->is('api/*')) {
+            return response()->json($booking);
+        }
+
+        return $booking->status === 'PENDING'
+            ? redirect()->route('checkout', $booking)->withErrors(['payment' => 'Pembayaran simulasi gagal. Silakan coba lagi.'])
+            : redirect()->route('booking.show', $booking);
+    }
+
+    public function cancel(Request $request, Booking $booking)
+    {
+        Gate::authorize('view', $booking);
+        $booking = $this->bookings->cancel($booking);
+
+        return $request->is('api/*') ? response()->json($booking) : redirect()->route('booking.show', $booking);
+    }
+
+    private function allowMock(): void
+    {
+        abort_unless(config('booking.payment_mode') === 'mock' && (app()->environment('local', 'testing') || config('booking.demo_payments')), 404);
+    }
+}

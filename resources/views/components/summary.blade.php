@@ -1,0 +1,2 @@
+@props(['amount'])
+<aside class="panel summary"><h2>Ringkasan biaya</h2><dl><div><dt>Sewa lapangan</dt><dd><x-idr :amount="$amount" /></dd></div><div><dt>Total pembayaran</dt><dd><x-idr :amount="$amount" /></dd></div></dl></aside>

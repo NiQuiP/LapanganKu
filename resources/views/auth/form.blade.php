@@ -1,0 +1,26 @@
+@php
+    $register = request()->routeIs('register');
+    $continuation = request()->only('court', 'date');
+@endphp
+<!doctype html><html lang="id">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ $register ? 'Daftar' : 'Masuk' }} · LapanganKu</title>@vite(['resources/css/app.css','resources/js/app.js'])</head>
+<body class="auth-page">
+<section class="auth-intro">
+    <a class="brand" href="{{ route('home') }}"><span class="brand-icon" aria-hidden="true"></span> LapanganKu</a>
+    <div><h1>Olahraga lebih dekat.<br>Booking lebih cepat.</h1><p>Dari cari lapangan sampai check-in, semuanya terhubung dalam satu pengalaman.</p></div>
+    <ul><li>✓ Booking instan &amp; aman</li><li>✓ Pilihan venue tepercaya</li><li>✓ E-ticket tanpa antre</li></ul>
+</section>
+<main class="auth-main">
+    <h2>{{ $register ? 'Buat akun baru' : 'Masuk ke LapanganKu' }}</h2>
+    <p class="muted lead">{{ $register ? 'Daftar gratis dan mulai aktivitas olahraga kamu.' : 'Masukkan email dan kata sandi untuk melanjutkan.' }}</p>
+    <x-messages />
+    <form method="post" action="{{ $register ? route('register', $continuation) : route('login', $continuation) }}" class="stack" x-data="{ submitting: false }" @submit="submitting = true" :aria-busy="submitting">
+        @csrf
+        @if($register)<label>Nama lengkap <input name="name" value="{{ old('name') }}" autocomplete="name" required maxlength="120"></label>@endif
+        <label>Email aktif <input name="email" type="email" value="{{ old('email') }}" autocomplete="email" required></label>
+        <label>Kata sandi <input name="password" type="password" autocomplete="{{ $register ? 'new-password' : 'current-password' }}" required></label>
+        @if($register)<label>Ulangi kata sandi <input name="password_confirmation" type="password" autocomplete="new-password" required></label>@endif
+        <button class="button wide" :disabled="submitting">{{ $register ? 'Daftar sekarang' : 'Masuk' }}</button>
+    </form>
+    <p class="muted">{{ $register ? 'Sudah punya akun?' : 'Belum punya akun?' }} <a class="text-link" href="{{ $register ? route('login', $continuation) : route('register', $continuation) }}">{{ $register ? 'Masuk' : 'Daftar akun' }}</a></p>
+</main></body></html>

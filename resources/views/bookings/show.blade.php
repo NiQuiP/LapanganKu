@@ -1,0 +1,35 @@
+@php($confirmed = in_array($booking->status, ['CONFIRMED', 'COMPLETED'], true))
+<x-layouts.site :title="$confirmed ? 'E-ticket LapanganKu' : 'Status booking'">
+    <h1>{{ $confirmed ? 'E-ticket LapanganKu' : 'Status booking' }}</h1>
+    <p class="muted lead">{{ $confirmed ? 'Tunjukkan tiket digital ini saat tiba di venue.' : 'Pantau status pesanan dan lihat detail jadwal.' }}</p>
+    <x-progress :step="$confirmed ? 5 : 3" />
+    <div class="split">
+        <section class="panel stack">
+            <div class="inline-form"><h2>{{ $confirmed ? 'Tiket digital siap digunakan' : 'Detail pesanan' }}</h2><x-status :value="$booking->status" /></div>
+            @if($confirmed)
+                <div class="ticket"><i data-lucide="ticket" aria-hidden="true"></i><strong>{{ $booking->booking_code }}</strong></div>
+            @else
+                <p>Kode booking <strong>{{ $booking->booking_code }}</strong></p>
+            @endif
+            <x-booking-details :booking="$booking" />
+            <div class="inline-form">
+                @if($booking->status === 'PENDING')<a class="button" href="{{ route('checkout', $booking) }}">Lanjut ke pembayaran</a>@endif
+                @if($confirmed)<button class="button secondary" type="button" data-print>Cetak tiket</button>@endif
+                <a class="text-link" href="{{ route('booking.index') }}">Kembali ke riwayat</a>
+            </div>
+            @if($booking->status === 'COMPLETED')
+                @if($booking->review)
+                    <p>Ulasan: {{ $booking->review->rating }}/5 · {{ $booking->review->comment }}</p>
+                @else
+                    <form class="stack" method="post" action="{{ route('booking.review', $booking) }}">
+                        @csrf<h3>Beri ulasan</h3>
+                        <label>Rating <select name="rating" required>@foreach(range(5, 1) as $rating)<option>{{ $rating }}</option>@endforeach</select></label>
+                        <label>Komentar <textarea name="comment" maxlength="1000" required>{{ old('comment') }}</textarea></label>
+                        <button class="button">Kirim ulasan</button>
+                    </form>
+                @endif
+            @endif
+        </section>
+        <x-summary :amount="$booking->total_price" />
+    </div>
+</x-layouts.site>
