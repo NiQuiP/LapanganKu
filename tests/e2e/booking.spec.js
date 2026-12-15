@@ -5,8 +5,8 @@ async function expectViewportFit(page) {
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 }
 
-test('mobile guest keeps slot selection through login and receives a paid ticket', async ({ page }) => {
-    test.setTimeout(60_000);
+test('mobile guest keeps slot selection through login and receives a manually verified ticket', async ({ page, browser }) => {
+    test.setTimeout(90_000);
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('/');
     await page.getByRole('navigation', { name: 'Navigasi bawah' }).getByRole('link', { name: 'Cari', exact: true }).click();
@@ -35,12 +35,36 @@ test('mobile guest keeps slot selection through login and receives a paid ticket
     await expectViewportFit(page);
     await page.getByRole('link', { name: 'Lanjut pembayaran' }).click();
     await expect(page.getByRole('heading', { name: 'Metode pembayaran' })).toBeVisible();
-    await page.getByRole('radio', { name: 'QRIS' }).check();
+    await page.getByRole('radio', { name: 'Transfer Bank' }).check();
     await page.getByRole('button', { name: 'Lanjutkan pembayaran' }).click();
     await expectViewportFit(page);
-    await page.getByRole('button', { name: 'Simulasikan berhasil' }).click();
-    await expect(page.getByRole('heading', { name: 'Booking berhasil!' })).toBeVisible();
-    await page.getByRole('link', { name: 'Lihat E-ticket' }).click();
+    await expect(page.getByText('Menunggu admin menyiapkan instruksi')).toBeVisible();
+    const reference = await page.getByText('Referensi booking').locator('strong').textContent();
+
+    const adminContext = await browser.newContext({ baseURL: new URL(page.url()).origin });
+    try {
+        const adminPage = await adminContext.newPage();
+        await adminPage.goto('/login');
+        await adminPage.getByLabel('Email aktif').fill('admin@lapanganku.test');
+        await adminPage.getByLabel('Kata sandi').fill('LapanganKu-Demo!');
+        await adminPage.getByRole('button', { name: 'Masuk', exact: true }).click();
+        await adminPage.goto('/admin/transaksi');
+        const row = adminPage.locator('.data-row').filter({ hasText: reference });
+        await row.getByLabel('Instruksi pembayaran').fill('Rekening contoh untuk pengujian lokal');
+        await row.getByRole('button', { name: 'Kirim instruksi' }).click();
+
+        await page.reload();
+        const reportReference = 'LOCAL-' + Date.now();
+        await page.getByLabel('Referensi pembayaran').fill(reportReference);
+        await page.getByRole('button', { name: 'Laporkan pembayaran' }).click();
+        await adminPage.reload();
+        await row.getByLabel('Referensi dari mutasi merchant').fill(reportReference);
+        await row.getByRole('button', { name: 'Konfirmasi lunas' }).click();
+    } finally {
+        await adminContext.close();
+    }
+
+    await page.reload();
     await expect(page.getByRole('heading', { name: 'E-ticket LapanganKu' })).toBeVisible();
     await expectViewportFit(page);
     await expect(page.locator('.ticket')).toContainText('LK-');
@@ -89,13 +113,32 @@ test('mobile account navigation stays available across settings', async ({ page 
         ['Notifikasi', 'Notifikasi'],
         ['Privasi & Bantuan', 'Privasi dan Data'],
         ['Profil Akun', 'Edit profil'],
+        ['Favorit', 'Lapangan Favorit'],
     ]) {
         await menu.getByRole('link', { name: label }).click();
-        await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+        await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
         await expect(menu.getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page');
         await expectViewportFit(page);
     }
 
     await page.getByRole('link', { name: 'Kembali ke LapanganKu' }).last().click();
     await expect(page.getByRole('navigation', { name: 'Navigasi bawah' }).getByRole('link', { name: 'Beranda' })).toHaveAttribute('aria-current', 'page');
+});
+
+
+test('a navigation button sets an accessible loading state before leaving the page', async ({ page }) => {
+    await page.goto('/');
+    const button = page.locator('.hero a.button');
+    await button.evaluate((link) => {
+        window.addEventListener('click', () => {
+            sessionStorage.setItem('loading-test', JSON.stringify({
+                busy: link.getAttribute('aria-busy'),
+                animation: getComputedStyle(link, '::after').animationName,
+            }));
+        }, { once: true });
+    });
+    await button.click();
+    await expect(page).toHaveURL(/lapangan$/);
+    const loading = await page.evaluate(() => JSON.parse(sessionStorage.getItem('loading-test')));
+    expect(loading).toEqual({ busy: 'true', animation: 'button-spin' });
 });

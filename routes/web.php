@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminController as Admin;
 use App\Http\Controllers\AuthController as Session;
 use App\Http\Controllers\BookingController as Bookings;
 use App\Http\Controllers\CourtController as Courts;
+use App\Http\Controllers\ManualPaymentController as ManualPayment;
 use App\Http\Controllers\OwnerController as Owner;
 use App\Http\Middleware\RequireRole;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +32,7 @@ Route::middleware(['auth', RequireRole::class.':CUSTOMER'])->group(function () {
     Route::post('/booking/{booking}/ulasan', [Account::class, 'review'])->name('booking.review');
     Route::get('/checkout/{booking}', [Bookings::class, 'checkout'])->name('checkout');
     Route::post('/checkout/{booking}', [Bookings::class, 'payment'])->name('checkout.pay');
+    Route::post('/pembayaran/{payment}/lapor', [ManualPayment::class, 'report'])->middleware('throttle:10,1')->name('payment.report');
     Route::post('/simulasi/{payment}', [Bookings::class, 'simulate'])->middleware('throttle:20,1')->name('payment.simulate');
     Route::get('/favorit', [Account::class, 'favorites'])->name('favorites');
     Route::match(['put', 'delete'], '/favorit', [Account::class, 'favorite'])->name('favorites.save');
@@ -71,6 +73,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', RequireRole::class.'
     Route::get('/mitra', [Admin::class, 'venues'])->name('venues');
     Route::patch('/mitra/{venue}', [Admin::class, 'updateVenue'])->name('venues.update');
     Route::get('/transaksi', [Admin::class, 'transactions'])->name('transactions');
+    Route::post('/transaksi/{payment}/instruksi', [ManualPayment::class, 'instructions'])->name('payment.instructions');
+    Route::post('/transaksi/{payment}/verifikasi', [ManualPayment::class, 'verify'])->name('payment.verify');
     Route::get('/audit', [Admin::class, 'audit'])->name('audit');
 });
 

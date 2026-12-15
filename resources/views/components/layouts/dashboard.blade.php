@@ -5,6 +5,9 @@
 @php
     $role = auth()->user()->role;
     $settingsLinks = ['profile' => 'Profil Akun', 'profile.security' => 'Keamanan', 'notifications' => 'Notifikasi', 'profile.privacy' => 'Privasi & Bantuan'];
+    if ($role === 'CUSTOMER') {
+        $settingsLinks['favorites'] = 'Favorit';
+    }
     $links = $settings ? $settingsLinks : match($role) {
         'OWNER' => ['owner.dashboard' => 'Dashboard', 'owner.venues' => 'Daftar venue', 'owner.slots' => 'Jadwal & slot', 'owner.reservations' => 'Reservasi', 'owner.revenue' => 'Pendapatan', 'profile' => 'Profil mitra'],
         'ADMIN' => ['admin.dashboard' => 'Dashboard', 'admin.users' => 'Kelola pengguna', 'admin.venues' => 'Moderasi venue', 'admin.transactions' => 'Transaksi', 'admin.audit' => 'Audit log', 'profile' => 'Profil admin'],

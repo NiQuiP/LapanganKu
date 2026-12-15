@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs';
+import { showButtonLoading } from './button-loading';
 import { createIcons, Building2, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, House, LayoutDashboard, Menu, Search, SearchX, Ticket, UserRound } from 'lucide';
 
 window.Alpine = Alpine;
@@ -54,6 +55,7 @@ for (const picker of document.querySelectorAll('[data-schedule]')) {
         if (form.dataset.login) {
             event.preventDefault();
             sessionStorage.setItem(key, slots.map((slot) => slot.value).join(','));
+            showButtonLoading(event.submitter);
             location.assign(form.dataset.login);
         } else {
             sessionStorage.removeItem(key);
@@ -87,6 +89,12 @@ if (status) {
             if (response.status === 401 || response.status === 403) clearInterval(poll);
             if (!response.ok) return;
             const booking = await response.json();
+            if (booking.status === 'PENDING' && document.querySelector('[data-await-instructions]')
+                && booking.payments.some((payment) => payment.status === 'PENDING' && payment.payment_details)) {
+                clearInterval(poll);
+                location.reload();
+                return;
+            }
             if (booking.status !== 'PENDING') {
                 clearInterval(poll);
                 location.assign(status.dataset.ticket);
@@ -95,4 +103,17 @@ if (status) {
             // A subsequent poll can recover from a transient network failure.
         }
     }, 8000);
+}
+
+
+const qr = document.querySelector('[data-payment-qr]');
+if (qr) {
+    import('qrcode')
+        .then(({ toCanvas }) => toCanvas(qr, qr.dataset.paymentQr, { width: 224, margin: 3 }))
+        .catch(() => {
+            const message = document.createElement('p');
+            message.setAttribute('role', 'alert');
+            message.textContent = 'QRIS gagal ditampilkan. Muat ulang halaman sebelum membayar.';
+            qr.replaceWith(message);
+        });
 }

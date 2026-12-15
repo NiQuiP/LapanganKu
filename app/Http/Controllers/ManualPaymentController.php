@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Booking;
+use App\Models\Payment;
+use App\Rules\DynamicQris;
+use App\Services\BookingService;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+class ManualPaymentController extends Controller
+{
+    public function instructions(Request $request, Payment $payment): RedirectResponse
+    {
+        $data = $request->validate([
+            'payment_details' => $payment->method === 'QRIS'
+                ? ['bail', 'required', 'string', 'max:512', new DynamicQris($payment->amount)]
+                : ['required', 'string', 'max:600'],
+        ]);
+
+        try {
+            $this->updatePending($payment, function (Payment $pending) use ($data) {
+                abort_if($pending->payment_details !== null, 409, 'Instruksi yang sudah dikirim tidak dapat diganti.');
+                $pending->update($data + [
+                    'instruction_digest' => $pending->method === 'QRIS' ? hash('sha256', $data['payment_details']) : null,
+                ]);
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['payment_details' => 'QRIS ini sudah digunakan pada transaksi lain.']);
+        }
+
+        return back()->with('message', 'Instruksi pembayaran tersimpan.');
+    }
+
+    public function report(Request $request, Payment $payment): RedirectResponse
+    {
+        Gate::authorize('view', $payment->booking);
+
+        $data = $request->validate([
+            'payer_reference' => ['required', 'string', 'min:4', 'max:120'],
+        ]);
+
+        $this->updatePending($payment, function (Payment $pending) use ($data) {
+            abort_unless($pending->payment_details !== null, 409, 'Instruksi pembayaran belum tersedia.');
+            $pending->update($data);
+        });
+
+        return redirect()->route('checkout', $payment->booking_id)->with('message', 'Referensi dikirim untuk diperiksa admin.');
+    }
+
+    public function verify(Request $request, Payment $payment, BookingService $bookings): RedirectResponse
+    {
+        $data = $request->validate([
+            'verified_reference' => ['required', 'string', 'min:4', 'max:120', Rule::unique('payments')->ignore($payment)],
+        ]);
+
+        try {
+            $bookings->verifyManual($payment, $request->user(), $data['verified_reference']);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['verified_reference' => 'Referensi mutasi ini sudah dipakai.']);
+        }
+
+        return back()->with('message', 'Pembayaran dan booking berhasil dikonfirmasi.');
+    }
+
+    private function updatePending(Payment $payment, callable $update): void
+    {
+        DB::transaction(function () use ($payment, $update) {
+            $booking = Booking::lockForUpdate()->findOrFail($payment->booking_id);
+            $pending = Payment::lockForUpdate()->findOrFail($payment->id);
+            abort_unless($pending->provider === 'manual' && $pending->status === 'PENDING' && $booking->status === 'PENDING'
+                && $booking->expires_at->isFuture(), 409, 'Pembayaran sudah tidak aktif.');
+            $update($pending);
+        }, 3);
+    }
+}

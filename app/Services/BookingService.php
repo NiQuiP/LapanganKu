@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Jobs\NotifyBookingConfirmed;
+use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\Court;
 use App\Models\Payment;
@@ -63,22 +64,23 @@ class BookingService
         }, 3);
     }
 
-    public function attempt(Booking $booking, string $method): Payment
+    public function attempt(Booking $booking, string $method, string $provider = 'mock'): Payment
     {
         $this->expire($booking->id);
 
-        return DB::transaction(function () use ($booking, $method) {
+        return DB::transaction(function () use ($booking, $method, $provider) {
             $locked = Booking::query()->lockForUpdate()->findOrFail($booking->id);
             abort_unless($this->payable($locked), 409, 'Pesanan tidak dapat dibayar.');
             $existing = $locked->payments()->where('status', 'PENDING')->first();
-            if ($existing && $existing->method === $method) {
+            if ($existing && $existing->provider === $provider && $existing->method === $method) {
                 return $existing;
             }
+            abort_if($existing?->provider === 'manual', 409, 'Metode sudah dipilih untuk pembayaran ini.');
             $existing?->update(['status' => 'EXPIRED']);
 
             return $locked->payments()->create([
-                'amount' => $locked->total_price, 'method' => $method, 'provider' => 'mock',
-                'reference' => 'SIM-'.Str::uuid(), 'status' => 'PENDING',
+                'amount' => $locked->total_price, 'method' => $method, 'provider' => $provider,
+                'reference' => ($provider === 'manual' ? 'MAN-' : 'SIM-').Str::uuid(), 'status' => 'PENDING',
             ]);
         }, 3);
     }
@@ -103,21 +105,47 @@ class BookingService
                 return $booking;
             }
 
-            $ids = $booking->items()->pluck('slot_id');
-            $slots = TimeSlot::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
-            $now = $this->clock();
-            abort_unless($this->payable($booking, $now), 409, 'Pembayaran sudah tidak berlaku.');
-            abort_unless($slots->count() === $ids->count() && $slots->every(
-                fn (TimeSlot $slot) => $slot->held_by_booking_id === $booking->id
-                    && $slot->status === 'HELD' && $slot->hold_expires_at?->greaterThan($now)
-            ), 409, 'Jadwal sudah tidak ditahan.');
-            TimeSlot::whereIn('id', $ids)->update(['status' => 'BOOKED', 'hold_expires_at' => null]);
-            $attempt->update(['status' => 'PAID', 'paid_at' => $now]);
-            $booking->update(['status' => 'CONFIRMED']);
-            NotifyBookingConfirmed::dispatch($booking->id)->beforeCommit();
-
-            return $booking;
+            return $this->confirm($booking, $attempt);
         }, 3);
+    }
+
+    public function verifyManual(Payment $payment, User $admin, string $reference): void
+    {
+        abort_unless($admin->role === 'ADMIN' && $admin->is_active, 403);
+
+        DB::transaction(function () use ($payment, $admin, $reference) {
+            $booking = Booking::lockForUpdate()->findOrFail($payment->booking_id);
+            $attempt = Payment::lockForUpdate()->findOrFail($payment->id);
+            if ($attempt->status === 'PAID') {
+                abort_unless($attempt->verified_reference === $reference, 409, 'Pembayaran sudah diverifikasi.');
+
+                return;
+            }
+
+            abort_unless($attempt->provider === 'manual' && $attempt->status === 'PENDING' && $attempt->payment_details
+                && $attempt->payer_reference && $attempt->amount === $booking->total_price && $this->payable($booking), 409, 'Pembayaran belum siap diverifikasi atau telah kedaluwarsa.');
+            $attempt->update(['verified_reference' => $reference]);
+            $this->confirm($booking, $attempt);
+            AuditLog::create(['user_id' => $admin->id, 'action' => 'PAYMENT_VERIFIED', 'subject_id' => $attempt->id, 'context' => ['booking_id' => $booking->id]]);
+        }, 3);
+    }
+
+    private function confirm(Booking $booking, Payment $attempt): Booking
+    {
+        $ids = $booking->items()->pluck('slot_id');
+        $slots = TimeSlot::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
+        $now = $this->clock();
+        abort_unless($this->payable($booking, $now), 409, 'Pembayaran sudah tidak berlaku.');
+        abort_unless($slots->count() === $ids->count() && $slots->every(
+            fn (TimeSlot $slot) => $slot->held_by_booking_id === $booking->id
+                && $slot->status === 'HELD' && $slot->hold_expires_at?->greaterThan($now)
+        ), 409, 'Jadwal sudah tidak ditahan.');
+        TimeSlot::whereIn('id', $ids)->update(['status' => 'BOOKED', 'hold_expires_at' => null]);
+        $attempt->update(['status' => 'PAID', 'paid_at' => $now]);
+        $booking->update(['status' => 'CONFIRMED']);
+        NotifyBookingConfirmed::dispatch($booking->id)->beforeCommit();
+
+        return $booking;
     }
 
     public function expire(string $id): void
@@ -145,6 +173,7 @@ class BookingService
                 return $booking;
             }
             if ($status === 'CANCELLED') {
+                abort_if($booking->payments()->where('provider', 'manual')->where('status', 'PENDING')->whereNotNull('payer_reference')->exists(), 409, 'Pembayaran sedang diperiksa admin.');
                 abort_unless($this->payable($booking), 409, 'Pesanan hanya dapat dibatalkan sebelum masa pembayaran berakhir.');
             }
 
