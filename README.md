@@ -40,7 +40,13 @@ Seeder membuat akun di lingkungan `local` atau `testing`. Kata sandi untuk ketig
 | Mitra | owner@lapanganku.test | /owner |
 | Admin | admin@lapanganku.test | /admin |
 
-Daftar dengan email baru untuk menguji registrasi. Seeder menyiapkan slot dua minggu ke depan dan bisa dijalankan ulang. Pembayaran menggunakan simulasi QRIS, VA, e-wallet, atau transfer. Mode ini berjalan lokal secara default dan dinonaktifkan di produksi kecuali `DEMO_PAYMENTS=true` untuk demo terisolasi.
+Daftar dengan email baru untuk menguji registrasi. Seeder menyiapkan slot dua minggu ke depan dan bisa dijalankan ulang. Pembayaran memakai mode manual (`PAYMENT_MODE=manual`). Pelanggan memilih metode, admin menyiapkan instruksi dari **Monitoring Transaksi**, pelanggan mengirim referensi pembayaran, lalu admin mencocokkan nominal dan referensi dengan mutasi merchant sebelum mengonfirmasi booking.
+
+- **QRIS** ? buat QRIS dinamis resmi di aplikasi merchant dengan nominal persis total booking. Masukkan payload teks hasil pemindaian ke form admin. Sistem mengecek format, checksum, mata uang, nominal, serta pemakaian ulang payload. Aplikasi menampilkan QR dari payload tersebut.
+- **Transfer bank dan e-wallet** ? masukkan nomor tujuan, nama penerima, dan nominal dalam instruksi admin.
+- **Virtual Account** ? masukkan nomor VA yang sudah diterbitkan bank. LapanganKu tidak menerbitkan VA.
+
+Selesaikan verifikasi sebelum batas pemesanan habis. Untuk laporan pembayaran yang terlambat, periksa mutasi dan selesaikan secara manual tanpa mengaktifkan kembali slot kedaluwarsa. Mode `mock` hanya tersedia di lingkungan lokal dan pengujian otomatis.
 
 ## Verifikasi
 

@@ -5,13 +5,19 @@
         <div><h2>{{ auth()->user()->name }}</h2><p class="muted">Akun aktif</p></div>
     </div>
     <nav class="settings-links" aria-label="Pilihan pengaturan akun">
-        @foreach([
+        @php
+            $accountLinks = [
             ['profile', 'Profil Saya', 'Nama, email, dan nomor HP'],
             ['profile.security', 'Keamanan Akun', 'Kata sandi dan akses akun'],
             ['notifications', 'Notifikasi', 'Pembaruan booking dan pembayaran'],
             ['profile.privacy', 'Privasi', 'Preferensi dan perlindungan data'],
             ['profile.help', 'Bantuan', 'Panduan dan pertanyaan umum'],
-        ] as [$routeName, $label, $description])
+            ];
+            if (auth()->user()->role === 'CUSTOMER') {
+                array_splice($accountLinks, 1, 0, [['favorites', 'Favorit', 'Lapangan yang lo simpan']]);
+            }
+        @endphp
+        @foreach($accountLinks as [$routeName, $label, $description])
             <a class="panel" href="{{ route($routeName) }}">
                 <span class="settings-link-icon" aria-hidden="true"><span class="brand-icon"></span></span>
                 <span><strong>{{ $label }}</strong><small class="muted">{{ $description }}</small></span>

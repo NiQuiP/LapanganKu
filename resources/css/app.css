@@ -315,3 +315,32 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 @media print {
     .mobile-bottom-nav { display: none; }
 }
+
+
+[data-button-loading] { position: relative; cursor: progress; }
+[data-button-loading]::after {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 18px;
+    height: 18px;
+    margin: -9px 0 0 -9px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    content: '';
+    animation: button-spin .65s linear infinite;
+}
+[data-button-loading] { color: transparent !important; }
+[data-button-loading]::after { color: var(--ink); }
+.button:not(.secondary)[data-button-loading]::after { color: white; }
+.sidebar-logout[data-button-loading]::after { color: #7892a5; }
+@keyframes button-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+    [data-button-loading]::after { animation: none; }
+}
+
+.favorite-item { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.manual-admin { flex: 1 0 100%; padding-top: 12px; }
+.payment-qr { text-align: center; margin-block: 8px; }
+.payment-qr canvas { display: block; max-width: 100%; height: auto; margin: 0 auto 10px; background: white; border-radius: 10px; }
+.payment-instructions { white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -193,6 +193,41 @@ class BookingFlowTest extends TestCase
         $this->assertTrue(Hash::check($password['password'], $user->fresh()->password));
     }
 
+    public function test_manual_qris_requires_valid_amount_and_admin_verification(): void
+    {
+        config(['booking.payment_mode' => 'manual']);
+        [, , $slot] = $this->inventory();
+        $customer = User::factory()->create();
+        $admin = User::factory()->create();
+        $admin->forceFill(['role' => 'ADMIN'])->save();
+
+        $this->actingAs($customer)->postJson('/api/bookings', ['slotIds' => [$slot->id], 'idempotencyKey' => (string) Str::uuid()])->assertCreated();
+        $booking = Booking::sole();
+        $this->post(route('checkout.pay', $booking), ['method' => 'QRIS'])->assertRedirect(route('checkout', $booking));
+        $payment = Payment::sole();
+        $this->assertSame('manual', $payment->provider);
+        $this->get(route('checkout', $booking))->assertOk()->assertSee('Menunggu admin')->assertDontSee('Simulasikan berhasil');
+        $this->postJson(route('admin.payment.instructions', $payment), ['payment_details' => 'invalid'])->assertForbidden();
+        $this->post(route('payment.report', $payment), ['payer_reference' => 'PAY-1234'])->assertConflict();
+
+        $this->actingAs($admin)->post(route('admin.payment.instructions', $payment), ['payment_details' => 'invalid'])->assertSessionHasErrors('payment_details');
+        $payload = '00020101021226180014ID.CO.QRIS.WWW530336054061500005802ID5909DEMO TEST6007JAKARTA630421F9';
+        $this->post(route('admin.payment.instructions', $payment), ['payment_details' => $payload])->assertRedirect();
+        $this->assertSame($payload, $payment->fresh()->payment_details);
+        $this->post(route('admin.payment.verify', $payment), ['verified_reference' => 'BANK-1234'])->assertConflict();
+
+        $this->actingAs($customer)->get(route('checkout', $booking))->assertOk()->assertSee('data-payment-qr', false);
+        $this->post(route('payment.report', $payment), ['payer_reference' => 'PAY-1234'])->assertRedirect(route('checkout', $booking));
+        $this->assertSame('HELD', $slot->fresh()->status);
+        $this->post(route('booking.cancel', $booking))->assertConflict();
+
+        $this->actingAs($admin)->post(route('admin.payment.verify', $payment), ['verified_reference' => 'BANK-1234'])->assertRedirect();
+        $this->assertSame('PAID', $payment->fresh()->status);
+        $this->assertSame('BOOKED', $slot->fresh()->status);
+        $this->assertSame('CONFIRMED', $booking->fresh()->status);
+        $this->assertDatabaseCount('audit_logs', 1);
+    }
+
     private function inventory(): array
     {
         $owner = User::factory()->create();

@@ -58,9 +58,12 @@ class BookingController extends Controller
     public function payment(Request $request, Booking $booking)
     {
         Gate::authorize('view', $booking);
-        $this->allowMock();
+        $mode = config('booking.payment_mode');
+        if ($mode !== 'manual') {
+            $this->allowMock();
+        }
         $data = $request->validate(['method' => ['required', 'in:QRIS,VA,EWALLET,TRANSFER']]);
-        $payment = $this->bookings->attempt($booking, $data['method']);
+        $payment = $this->bookings->attempt($booking, $data['method'], $mode);
 
         return $request->is('api/*') ? response()->json($payment, $payment->wasRecentlyCreated ? 201 : 200) : redirect()->route('checkout', $booking);
     }
@@ -90,6 +93,6 @@ class BookingController extends Controller
 
     private function allowMock(): void
     {
-        abort_unless(config('booking.payment_mode') === 'mock' && (app()->environment('local', 'testing') || config('booking.demo_payments')), 404);
+        abort_unless(config('booking.payment_mode') === 'mock' && app()->environment('local', 'testing'), 404);
     }
 }
