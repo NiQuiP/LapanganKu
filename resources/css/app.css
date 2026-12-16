@@ -342,5 +342,5 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 .favorite-item { display: grid; gap: 8px; align-content: start; min-width: 0; }
 .manual-admin { flex: 1 0 100%; padding-top: 12px; }
 .payment-qr { text-align: center; margin-block: 8px; }
-.payment-qr canvas { display: block; max-width: 100%; height: auto; margin: 0 auto 10px; background: white; border-radius: 10px; }
+.payment-qr :is(canvas, img) { display: block; max-width: 100%; height: auto; margin: 0 auto 10px; background: white; border-radius: 10px; }
 .payment-instructions { white-space: pre-wrap; overflow-wrap: anywhere; }

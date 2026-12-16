@@ -5,9 +5,13 @@
 @else
     @if($payment->method === 'QRIS')
         <figure class="payment-qr">
-            <canvas data-payment-qr="{{ $payment->payment_details }}" width="224" height="224" role="img" aria-label="QRIS pembayaran booking"></canvas>
+            @if($payment->qris_image)
+                <img src="{{ $payment->qris_image }}" width="224" alt="QRIS pembayaran booking">
+            @else
+                <canvas data-payment-qr="{{ $payment->payment_details }}" width="224" height="224" role="img" aria-label="QRIS pembayaran booking"></canvas>
+                <noscript>Aktifkan JavaScript untuk menampilkan QRIS.</noscript>
+            @endif
             <figcaption>Pindai dengan aplikasi pembayaran. Pastikan nominalnya <strong><x-idr :amount="$payment->amount" /></strong>.</figcaption>
-            <noscript>Aktifkan JavaScript untuk menampilkan QRIS.</noscript>
         </figure>
     @else
         <p class="payment-instructions">{{ $payment->payment_details }}</p>

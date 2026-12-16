@@ -19,7 +19,7 @@ Route::view('/bantuan', 'account.help')->name('help');
 Route::middleware('guest')->group(function () {
     Route::view('/login', 'auth.form')->name('login');
     Route::view('/register', 'auth.form')->name('register');
-    Route::post('/login', [Session::class, 'login'])->middleware('throttle:8,1');
+    Route::post('/login', [Session::class, 'login'])->middleware('throttle:login');
     Route::post('/register', [Session::class, 'register'])->middleware('throttle:5,1');
 });
 Route::post('/logout', [Session::class, 'logout'])->middleware('auth')->name('logout');
