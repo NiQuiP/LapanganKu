@@ -30,6 +30,9 @@
                 <p>Kode booking <strong>{{ $booking->booking_code }}</strong></p>
             @endif
             <x-booking-details :booking="$booking" />
+            @if($payment = $booking->payments->firstWhere('provider', 'midtrans'))
+                <div class="inline-form"><span>Pembayaran Sandbox</span><x-status :value="$payment->status" /></div>
+            @endif
             <div class="inline-form">
                 @if($booking->status === 'PENDING')<a class="button" href="{{ route('checkout', $booking) }}">Lanjut ke pembayaran</a>@endif
                 @if($confirmed)<button class="button secondary" type="button" data-print>Cetak tiket</button>@endif

@@ -13,9 +13,12 @@ use App\Models\Venue;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class BookingService
 {
+    public function __construct(private MidtransGateway $midtrans) {}
+
     public function clock(): CarbonImmutable
     {
         return CarbonImmutable::parse(DB::selectOne('SELECT CURRENT_TIMESTAMP AS clock')->clock, 'UTC');
@@ -71,18 +74,109 @@ class BookingService
         return DB::transaction(function () use ($booking, $method, $provider) {
             $locked = Booking::query()->lockForUpdate()->findOrFail($booking->id);
             abort_unless($this->payable($locked), 409, 'Pesanan tidak dapat dibayar.');
-            $existing = $locked->payments()->where('status', 'PENDING')->first();
+            $existing = $this->activeSnap($locked) ?? $locked->payments()->where('status', 'PENDING')->first();
             if ($existing && $existing->provider === $provider && $existing->method === $method) {
                 return $existing;
             }
-            abort_if($existing?->provider === 'manual', 409, 'Metode sudah dipilih untuk pembayaran ini.');
+            abort_if(in_array($existing?->provider, ['manual', 'midtrans'], true), 409, 'Metode sudah dipilih untuk pembayaran ini.');
             $existing?->update(['status' => 'EXPIRED']);
 
             return $locked->payments()->create([
                 'amount' => $locked->total_price, 'method' => $method, 'provider' => $provider,
-                'reference' => ($provider === 'manual' ? 'MAN-' : 'SIM-').Str::uuid(), 'status' => 'PENDING',
+                'reference' => match ($provider) {
+                    'manual' => 'MAN-', 'midtrans' => 'LK-SB-', default => 'SIM-',
+                }.Str::uuid(), 'status' => 'PENDING',
             ]);
         }, 3);
+    }
+
+    public function snapToken(Booking $booking): string
+    {
+        abort_unless($booking->expires_at->greaterThan($this->clock()->addSeconds(30)), 409, 'Waktu untuk membuka Snap sudah habis.');
+        $payment = $this->attempt($booking, 'SNAP', 'midtrans');
+
+        return DB::transaction(function () use ($payment) {
+            $booking = Booking::lockForUpdate()->findOrFail($payment->booking_id);
+            $attempt = Payment::lockForUpdate()->findOrFail($payment->id);
+            abort_unless($this->payable($booking) && in_array($attempt->status, ['PENDING', 'FAILED'], true), 409, 'Pembayaran sudah tidak berlaku.');
+            if (! $attempt->snap_token) {
+                abort_unless($booking->expires_at->greaterThan($this->clock()->addSeconds(30)), 409, 'Waktu untuk membuka Snap sudah habis.');
+                $attempt->update(['snap_token' => $this->midtrans->token($attempt)]);
+            }
+
+            return $attempt->snap_token;
+        });
+    }
+
+    public function syncSnap(Booking $booking, bool $requireTransaction = false): Booking
+    {
+        return DB::transaction(function () use ($booking, $requireTransaction) {
+            $locked = Booking::lockForUpdate()->findOrFail($booking->id);
+            $payment = $this->activeSnap($locked);
+            if ($locked->status === 'PENDING' && $payment) {
+                $this->reconcileSnap($locked, $payment, $requireTransaction);
+            }
+
+            return $locked;
+        });
+    }
+
+    private function activeSnap(Booking $booking): ?Payment
+    {
+        return $booking->payments()->where('provider', 'midtrans')->whereIn('status', ['PENDING', 'FAILED'])->first();
+    }
+
+    private function reconcileSnap(Booking $booking, Payment $payment, bool $requireTransaction = false): bool
+    {
+        $remote = $this->midtrans->status($payment->reference);
+        if ($remote === null) {
+            abort_if($requireTransaction, 503, 'Transaksi belum tersedia di Midtrans.');
+            // Allow for a delay between the last payment attempt and its availability in the status API.
+            if ($this->snapWindowEnded($booking)) {
+                $this->closeSnap($booking, $payment, $payment->status === 'FAILED' ? 'FAILED' : 'EXPIRED');
+            }
+
+            return false;
+        }
+
+        $amount = (string) ($remote->gross_amount ?? '');
+        abort_unless(($remote->order_id ?? null) === $payment->reference
+            && ($remote->currency ?? 'IDR') === 'IDR'
+            && preg_match('/^'.preg_quote((string) $payment->amount, '/').'(?:\.0{1,2})?$/D', $amount)
+            && $payment->amount === $booking->total_price, 503, 'Data transaksi Midtrans tidak sesuai.');
+
+        $status = match ($remote->transaction_status ?? null) {
+            'settlement' => 'PAID',
+            'capture' => match ($remote->fraud_status ?? null) {
+                'accept' => 'PAID', 'deny' => 'FAILED', default => 'PENDING',
+            },
+            'deny', 'failure' => 'FAILED',
+            'expire' => 'EXPIRED',
+            'cancel' => 'CANCELLED',
+            default => 'PENDING',
+        };
+
+        if ($status === 'PAID') {
+            $this->confirm($booking, $payment);
+        } elseif (in_array($status, ['CANCELLED', 'EXPIRED'], true) || ($status === 'FAILED' && $this->snapWindowEnded($booking))) {
+            $this->closeSnap($booking, $payment, $status);
+        } else {
+            // Snap can retry a denied attempt under the same order ID.
+            $payment->update(['status' => $status]);
+        }
+
+        return true;
+    }
+
+    private function snapWindowEnded(Booking $booking): bool
+    {
+        return $booking->expires_at->addSeconds(90)->lessThanOrEqualTo($this->clock());
+    }
+
+    private function closeSnap(Booking $booking, Payment $payment, string $status): void
+    {
+        $payment->update(['status' => $status]);
+        $this->releaseHold($booking, $status === 'EXPIRED' ? 'EXPIRED' : 'CANCELLED');
     }
 
     public function simulate(Payment $payment, bool $success): Booking
@@ -135,10 +229,11 @@ class BookingService
         $ids = $booking->items()->pluck('slot_id');
         $slots = TimeSlot::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
         $now = $this->clock();
-        abort_unless($this->payable($booking, $now), 409, 'Pembayaran sudah tidak berlaku.');
+        $snap = $attempt->provider === 'midtrans';
+        abort_unless($snap ? $booking->status === 'PENDING' : $this->payable($booking, $now), 409, 'Pembayaran sudah tidak berlaku.');
         abort_unless($slots->count() === $ids->count() && $slots->every(
             fn (TimeSlot $slot) => $slot->held_by_booking_id === $booking->id
-                && $slot->status === 'HELD' && $slot->hold_expires_at?->greaterThan($now)
+                && $slot->status === 'HELD' && ($snap || $slot->hold_expires_at?->greaterThan($now))
         ), 409, 'Jadwal sudah tidak ditahan.');
         TimeSlot::whereIn('id', $ids)->update(['status' => 'BOOKED', 'hold_expires_at' => null]);
         $attempt->update(['status' => 'PAID', 'paid_at' => $now]);
@@ -150,7 +245,15 @@ class BookingService
 
     public function expire(string $id): void
     {
-        $this->release($id, 'EXPIRED');
+        try {
+            $this->release($id, 'EXPIRED');
+        } catch (HttpExceptionInterface $exception) {
+            if ($exception->getStatusCode() !== 503) {
+                throw $exception;
+            }
+            // Keep the hold when Midtrans cannot confirm that it is safe to release.
+            report($exception);
+        }
     }
 
     public function cancel(Booking $booking): Booking
@@ -177,14 +280,36 @@ class BookingService
                 abort_unless($this->payable($booking), 409, 'Pesanan hanya dapat dibatalkan sebelum masa pembayaran berakhir.');
             }
 
+            if ($payment = $this->activeSnap($booking)) {
+                $hasTransaction = $this->reconcileSnap($booking, $payment);
+                if ($status === 'CANCELLED' && $booking->status === 'PENDING') {
+                    $hasTransaction = $hasTransaction && $payment->status !== 'FAILED';
+                    if ($hasTransaction || $payment->snap_token) {
+                        $this->midtrans->cancel($payment, $hasTransaction);
+                        $stillHasTransaction = $this->reconcileSnap($booking, $payment);
+                        if (! $hasTransaction && (! $stillHasTransaction || $payment->status === 'FAILED') && $booking->status === 'PENDING') {
+                            $this->closeSnap($booking, $payment, 'CANCELLED');
+                        }
+                    }
+                    abort_if($booking->status === 'PENDING', 409, 'Pembatalan belum dikonfirmasi Midtrans. Periksa status pembayaran.');
+                }
+
+                return $booking;
+            }
+
             $booking->payments()->where('status', 'PENDING')->update(['status' => 'EXPIRED']);
-            $held = TimeSlot::where('held_by_booking_id', $id)->where('status', 'HELD');
-            $ids = (clone $held)->orderBy('id')->lockForUpdate()->pluck('id');
-            $held->whereIn('id', $ids)->update(['status' => 'AVAILABLE', 'held_by_booking_id' => null, 'hold_expires_at' => null]);
-            $booking->update(['status' => $status]);
+            $this->releaseHold($booking, $status);
 
             return $booking;
         }, 3);
+    }
+
+    private function releaseHold(Booking $booking, string $status): void
+    {
+        $held = TimeSlot::where('held_by_booking_id', $booking->id)->where('status', 'HELD');
+        $ids = (clone $held)->orderBy('id')->lockForUpdate()->pluck('id');
+        $held->whereIn('id', $ids)->update(['status' => 'AVAILABLE', 'held_by_booking_id' => null, 'hold_expires_at' => null]);
+        $booking->update(['status' => $status]);
     }
 
     public function sweep(): void

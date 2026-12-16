@@ -1,4 +1,5 @@
 @php($choosingMethod = request()->boolean('metode'))
+@php($snap = $attempt?->provider === 'midtrans' || (! $attempt && config('booking.payment_mode') === 'midtrans'))
 <x-layouts.site :title="$attempt ? 'Menunggu pembayaran' : 'Ringkasan pemesanan'">
     <h1><span class="desktop-copy">{{ $attempt ? 'Menunggu pembayaran' : 'Ringkasan pemesanan' }}</span><span class="mobile-copy">{{ $attempt ? 'Menunggu pembayaran' : ($choosingMethod ? 'Metode pembayaran' : 'Ringkasan booking') }}</span></h1>
     <p class="muted lead">{{ $attempt ? 'Selesaikan transaksi sebelum batas waktu habis.' : 'Pastikan detail booking sudah sesuai sebelum melanjutkan.' }}</p>
@@ -10,8 +11,23 @@
                 <x-booking-details :booking="$booking" />
             </div>
             <div class="mobile-total"><span>Total bayar</span><strong><x-idr :amount="$booking->total_price" /></strong></div>
-            <p class="notice" @if($attempt) data-booking-status="{{ url('/api/bookings/'.$booking->id) }}" data-ticket="{{ route('booking.show', $booking) }}" @endif>Batas pembayaran <strong data-expiry="{{ $booking->expires_at->timestamp }}">{{ $booking->expires_at->tz('Asia/Jakarta')->format('H:i:s') }} WIB</strong></p>
-            @if(config('booking.payment_mode') === 'manual')
+            <p class="notice" @if($attempt || $snap) data-booking-status="{{ url('/api/bookings/'.$booking->id) }}" data-ticket="{{ route('booking.show', $booking) }}" @endif>Batas pembayaran <strong data-expiry="{{ $booking->expires_at->timestamp }}">{{ $booking->expires_at->tz('Asia/Jakarta')->format('H:i:s') }} WIB</strong></p>
+            @if($snap)
+                <p class="notice">Sandbox – Simulasi Pembayaran</p>
+                <form class="stack" data-snap-checkout method="post" action="{{ route('checkout.pay', $booking) }}" data-sync="{{ route('checkout.sync', $booking) }}" data-ticket="{{ route('booking.show', $booking) }}">
+                    @csrf
+                    <div class="inline-form">
+                        @if(config('booking.payment_mode') === 'midtrans' && str_starts_with((string) config('midtrans.client_key'), 'SB-Mid-client-'))
+                            <script defer src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="{{ config('midtrans.client_key') }}"></script>
+                            <button class="button" type="submit">Bayar dengan Midtrans</button>
+                        @else
+                            <p class="muted">Pembukaan Snap belum tersedia.</p>
+                        @endif
+                        <button class="button secondary" type="button" data-snap-sync>Periksa status pembayaran</button>
+                    </div>
+                    <p class="muted" data-snap-message role="status"></p>
+                </form>
+            @elseif(config('booking.payment_mode') === 'manual' || $attempt?->provider === 'manual')
                 @if($attempt?->provider === 'manual')
                     <x-manual-payment :payment="$attempt" />
                 @else

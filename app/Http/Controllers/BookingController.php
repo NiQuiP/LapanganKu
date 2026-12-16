@@ -50,7 +50,8 @@ class BookingController extends Controller
             return redirect()->route('booking.show', $booking);
         }
         $booking->load('items.slot.court');
-        $attempt = $booking->payments()->where('status', 'PENDING')->first();
+        $attempt = $booking->payments()->where(fn ($query) => $query->where('status', 'PENDING')
+            ->orWhere(fn ($snap) => $snap->where('provider', 'midtrans')->where('status', 'FAILED')))->first();
 
         return view('bookings.checkout', compact('booking', 'attempt'));
     }
@@ -59,6 +60,9 @@ class BookingController extends Controller
     {
         Gate::authorize('view', $booking);
         $mode = config('booking.payment_mode');
+        if ($mode === 'midtrans') {
+            return response()->json(['token' => $this->bookings->snapToken($booking)])->header('Cache-Control', 'no-store');
+        }
         if ($mode !== 'manual') {
             $this->allowMock();
         }
@@ -66,6 +70,20 @@ class BookingController extends Controller
         $payment = $this->bookings->attempt($booking, $data['method'], $mode);
 
         return $request->is('api/*') ? response()->json($payment, $payment->wasRecentlyCreated ? 201 : 200) : redirect()->route('checkout', $booking);
+    }
+
+    public function syncPayment(Booking $booking)
+    {
+        Gate::authorize('view', $booking);
+        abort_unless(config('booking.payment_mode') === 'midtrans'
+            || $booking->payments()->where('provider', 'midtrans')->exists(), 404);
+
+        $booking = $this->bookings->syncSnap($booking);
+
+        return response()->json([
+            'status' => $booking->status,
+            'payment_status' => $booking->payments()->where('provider', 'midtrans')->value('status'),
+        ]);
     }
 
     public function simulate(Request $request, Payment $payment)
