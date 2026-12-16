@@ -1,10 +1,22 @@
 import Alpine from 'alpinejs';
 import { showButtonLoading } from './button-loading';
-import { createIcons, Building2, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, House, LayoutDashboard, Menu, Search, SearchX, Ticket, UserRound } from 'lucide';
+import { createIcons, Building2, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, Eye, EyeOff, House, LayoutDashboard, Menu, Search, SearchX, Ticket, UserRound } from 'lucide';
 
 window.Alpine = Alpine;
 Alpine.start();
-createIcons({ icons: { Building2, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, House, LayoutDashboard, Menu, Search, SearchX, Ticket, UserRound } });
+createIcons({ icons: { Building2, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, Eye, EyeOff, House, LayoutDashboard, Menu, Search, SearchX, Ticket, UserRound } });
+
+for (const field of document.querySelectorAll('[data-password-field]')) {
+    const input = field.querySelector('input');
+    const toggle = field.querySelector('[data-password-toggle]');
+
+    toggle.addEventListener('click', () => {
+        const visible = input.type === 'password';
+        input.type = visible ? 'text' : 'password';
+        toggle.setAttribute('aria-pressed', String(visible));
+    });
+    toggle.hidden = false;
+}
 
 const mobileMenu = document.querySelector('[data-mobile-menu]');
 if (mobileMenu) {

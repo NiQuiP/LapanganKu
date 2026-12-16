@@ -2,15 +2,9 @@
     <form method="post" action="{{ route('profile.security.save') }}" class="settings-form">
         @csrf
         @method('PATCH')
-        <label>Password saat ini
-            <input type="password" name="current_password" autocomplete="current-password" required>
-        </label>
-        <label>Password baru
-            <input type="password" name="password" autocomplete="new-password" placeholder="Minimal 8 karakter" minlength="8" required>
-        </label>
-        <label>Konfirmasi password
-            <input type="password" name="password_confirmation" autocomplete="new-password" placeholder="Masukkan kembali password" minlength="8" required>
-        </label>
+        <x-password-field name="current_password" label="Password saat ini" autocomplete="current-password" required />
+        <x-password-field name="password" label="Password baru" autocomplete="new-password" placeholder="Minimal 8 karakter" minlength="8" required />
+        <x-password-field name="password_confirmation" label="Konfirmasi password" autocomplete="new-password" placeholder="Masukkan kembali password" minlength="8" required />
         <button class="button wide settings-submit">Ubah Password</button>
     </form>
 </x-layouts.dashboard>
