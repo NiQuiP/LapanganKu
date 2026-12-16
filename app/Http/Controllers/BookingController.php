@@ -38,7 +38,14 @@ class BookingController extends Controller
         $this->bookings->expire($booking->id);
         $booking->refresh()->load(['items.slot.court', 'payments', 'review']);
 
-        return $request->is('api/*') ? response()->json($booking) : view('bookings.show', compact('booking'));
+        if ($request->is('api/*')) {
+            return response()->json($booking);
+        }
+
+        $booking->loadMissing('mabarSession');
+        $canOpenMabar = Booking::upcomingForMabar()->whereKey($booking->id)->exists();
+
+        return view('bookings.show', compact('booking', 'canOpenMabar'));
     }
 
     public function checkout(Booking $booking)

@@ -7,6 +7,7 @@ use App\Models\BookingNotification;
 use App\Models\Court;
 use App\Models\Favorite;
 use App\Models\Review;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -99,8 +100,11 @@ class AccountController extends Controller
         Gate::authorize('view', $booking);
         abort_unless($booking->status === 'COMPLETED', 409, 'Ulasan tersedia setelah jadwal selesai.');
         $data = $request->validate(['rating' => ['required', 'integer', 'between:1,5'], 'comment' => ['required', 'string', 'max:1000']]);
-        $review = Review::firstOrCreate(['booking_id' => $booking->id], $data);
-        abort_unless($review->wasRecentlyCreated, 409, 'Booking ini sudah diulas.');
+        try {
+            $review = Review::create(['booking_id' => $booking->id] + $data);
+        } catch (UniqueConstraintViolationException) {
+            abort(409, 'Booking ini sudah diulas.');
+        }
 
         return $request->is('api/*') ? response()->json($review, 201) : back()->with('message', 'Ulasan berhasil dikirim.');
     }
@@ -117,6 +121,6 @@ class AccountController extends Controller
         abort_unless($notification->user_id === $request->user()->id, 404);
         BookingNotification::whereKey($notification->id)->whereNull('read_at')->update(['read_at' => now()]);
 
-        return $request->is('api/*') ? response()->noContent() : back();
+        return $request->is('api/*') ? response()->json($notification->refresh()) : back();
     }
 }

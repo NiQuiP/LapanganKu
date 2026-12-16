@@ -54,4 +54,20 @@
         <x-summary :amount="$booking->total_price" />
     </div>
     </div>
+    @if($canOpenMabar)
+        <section class="panel spaced">
+            <h2>Mabar</h2>
+            @if($booking->mabarSession)
+                <a class="text-link" href="{{ route('mabar') }}">Lihat sesi di Open Mabar</a>
+            @else
+                <form class="inline-form" method="post" action="{{ route('mabar.store', $booking) }}">
+                    @csrf
+                    <label>Kuota pemain tambahan
+                        <input type="number" name="guest_limit" min="1" max="30" value="{{ old('guest_limit') }}" required>
+                    </label>
+                    <button class="button">Buka sesi mabar</button>
+                </form>
+            @endif
+        </section>
+    @endif
 </x-layouts.site>

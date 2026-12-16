@@ -37,7 +37,7 @@
         <div class="split" data-schedule="{{ $court->id }}:{{ $date }}">
             <section class="panel schedule-picker"><h3 class="desktop-copy">Pilih tanggal dan waktu</h3>
                 <form class="inline-form date-form" method="get" action="{{ route('courts.show', $court) }}#jadwal">
-                    <label>Tanggal <input type="date" name="date" value="{{ $date }}" min="{{ $today }}" required></label><button class="button secondary">Lihat jadwal</button>
+                    <label>Tanggal <input type="date" name="date" value="{{ $date }}" min="{{ $today }}" max="{{ $maxDate }}" required></label><button class="button secondary">Lihat jadwal</button>
                 </form>
                 <form method="post" action="{{ route('booking.store') }}" data-slot-form @guest data-login="{{ route('login', ['court' => $court->id, 'date' => $date]) }}" @endguest>
                     @csrf<input type="hidden" name="idempotencyKey" value="{{ old('idempotencyKey', (string) \Illuminate\Support\Str::uuid()) }}">

@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminController as Admin;
 use App\Http\Controllers\AuthController as Session;
 use App\Http\Controllers\BookingController as Bookings;
 use App\Http\Controllers\CourtController as Courts;
+use App\Http\Controllers\MabarController;
 use App\Http\Controllers\ManualPaymentController as ManualPayment;
 use App\Http\Controllers\MidtransWebhookController;
 use App\Http\Controllers\OwnerController as Owner;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [Courts::class, 'home'])->name('home');
 Route::get('/lapangan', [Courts::class, 'index'])->name('courts.index');
 Route::get('/lapangan/{court}', [Courts::class, 'show'])->name('courts.show');
-Route::view('/open-mabar', 'mabar.index')->name('mabar');
+Route::get('/open-mabar', [Courts::class, 'mabar'])->name('mabar');
 Route::view('/bantuan', 'account.help')->name('help');
 Route::post('/payments/midtrans/webhook', MidtransWebhookController::class)->name('midtrans.webhook');
 
@@ -37,6 +38,10 @@ Route::middleware(['auth', RequireRole::class.':CUSTOMER'])->group(function () {
     Route::get('/booking/{booking}', [Bookings::class, 'show'])->name('booking.show');
     Route::post('/booking/{booking}/batal', [Bookings::class, 'cancel'])->name('booking.cancel');
     Route::post('/booking/{booking}/ulasan', [Account::class, 'review'])->name('booking.review');
+    Route::post('/booking/{booking}/mabar', [MabarController::class, 'store'])->name('mabar.store');
+    Route::post('/open-mabar/{session}/gabung', [MabarController::class, 'join'])->name('mabar.join');
+    Route::delete('/open-mabar/{session}/gabung', [MabarController::class, 'leave'])->name('mabar.leave');
+    Route::delete('/open-mabar/{session}', [MabarController::class, 'cancel'])->name('mabar.cancel');
     Route::get('/checkout/{booking}', [Bookings::class, 'checkout'])->name('checkout');
     Route::post('/checkout/{booking}', [Bookings::class, 'payment'])->name('checkout.pay');
     Route::post('/checkout/{booking}/sync', [Bookings::class, 'syncPayment'])->middleware('throttle:12,1')->name('checkout.sync');
@@ -70,6 +75,7 @@ Route::prefix('owner')->name('owner.')->middleware(['auth', RequireRole::class.'
     Route::get('/jadwal', [Owner::class, 'schedule'])->name('slots');
     Route::post('/jadwal', [Owner::class, 'addSlots'])->name('slots.store');
     Route::patch('/jadwal/{slot}', [Owner::class, 'updateSlot'])->name('slots.update');
+    Route::delete('/jadwal/{slot}', [Owner::class, 'deleteSlot'])->name('slots.delete');
     Route::get('/reservasi', [Owner::class, 'reservations'])->name('reservations');
     Route::get('/pendapatan', [Owner::class, 'dashboard'])->name('revenue');
 });
@@ -94,6 +100,8 @@ Route::prefix('api')->group(function () {
     Route::middleware(['auth', RequireRole::class])->group(function () {
         Route::get('/me', [Account::class, 'profile']);
         Route::patch('/me', [Account::class, 'update']);
+        Route::get('/notifications', [Account::class, 'notifications']);
+        Route::patch('/notifications/{notification}', [Account::class, 'read']);
     });
 
     Route::middleware(['auth', RequireRole::class.':CUSTOMER'])->group(function () {
@@ -106,8 +114,6 @@ Route::prefix('api')->group(function () {
         Route::get('/favorites', [Account::class, 'favorites']);
         Route::match(['put', 'delete'], '/favorites', [Account::class, 'favorite']);
         Route::post('/bookings/{booking}/review', [Account::class, 'review']);
-        Route::get('/notifications', [Account::class, 'notifications']);
-        Route::patch('/notifications/{notification}', [Account::class, 'read']);
     });
 
     Route::prefix('owner')->middleware(['auth', RequireRole::class.':OWNER'])->group(function () {
@@ -120,7 +126,9 @@ Route::prefix('api')->group(function () {
         Route::get('/slots', [Owner::class, 'schedule']);
         Route::post('/slots', [Owner::class, 'addSlots']);
         Route::patch('/slots/{slot}', [Owner::class, 'updateSlot']);
+        Route::delete('/slots/{slot}', [Owner::class, 'deleteSlot']);
         Route::get('/bookings', [Owner::class, 'reservations']);
+        Route::get('/dashboard', [Owner::class, 'dashboard']);
         Route::get('/revenue', [Owner::class, 'dashboard']);
     });
 
@@ -130,5 +138,9 @@ Route::prefix('api')->group(function () {
         Route::get('/venues', [Admin::class, 'venues']);
         Route::patch('/venues/{venue}', [Admin::class, 'updateVenue']);
         Route::get('/transactions', [Admin::class, 'transactions']);
+        Route::get('/dashboard', [Admin::class, 'dashboard']);
+        Route::get('/audit', [Admin::class, 'audit']);
+        Route::post('/transactions/{payment}/instructions', [ManualPayment::class, 'instructions']);
+        Route::post('/transactions/{payment}/verify', [ManualPayment::class, 'verify']);
     });
 });
