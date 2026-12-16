@@ -20,8 +20,10 @@
         @csrf
         @if($register)<label>Nama lengkap <input name="name" value="{{ old('name') }}" autocomplete="name" required maxlength="120"></label>@endif
         <label>Email aktif <input name="email" type="email" value="{{ $loginEmail ?? old('email') }}" autocomplete="email" required></label>
-        <label>Kata sandi <input name="password" type="password" autocomplete="{{ $register ? 'new-password' : 'current-password' }}" required></label>
-        @if($register)<label>Ulangi kata sandi <input name="password_confirmation" type="password" autocomplete="new-password" required></label>@endif
+        <x-password-field name="password" label="Kata sandi" :autocomplete="$register ? 'new-password' : 'current-password'" required />
+        @if($register)
+            <x-password-field name="password_confirmation" label="Ulangi kata sandi" autocomplete="new-password" required />
+        @endif
         <button class="button wide">{{ $register ? 'Daftar sekarang' : 'Masuk' }}</button>
     </form>
     <p class="muted">{{ $register ? 'Sudah punya akun?' : 'Belum punya akun?' }} <a class="text-link" href="{{ $register ? route('login', $continuation) : route('register', $continuation) }}">{{ $register ? 'Masuk' : 'Daftar akun' }}</a></p>

@@ -64,6 +64,14 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .court-link { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); font-size: .84rem; }
 .court-link span { margin-left: 6px; }
 label { display: grid; gap: 7px; font-size: .88rem; font-weight: 650; min-width: 0; }
+.password-field { display: grid; gap: 7px; min-width: 0; }
+.password-input { position: relative; }
+.password-input input { width: 100%; padding-inline-end: 48px; }
+.password-input .password-toggle { position: absolute; inset-block: 0; inset-inline-end: 2px; margin-block: auto; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer; }
+.password-toggle:not([hidden]) { display: grid; place-items: center; }
+.password-toggle svg { width: 19px; height: 19px; }
+.password-toggle[aria-pressed="false"] .lucide-eye-off,
+.password-toggle[aria-pressed="true"] .lucide-eye { display: none; }
 input:not([type=checkbox],[type=radio]), select, textarea { color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; min-height: 42px; padding: 9px 12px; min-width: 0; width: 100%; font-weight: 400; }
 textarea { min-height: 96px; }
 input::placeholder { color: #667d90; }
@@ -146,7 +154,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 }
 @media print { .topbar, .button, .text-link { display: none; } }
 .settings-form { display: grid; gap: 20px; max-width: 1040px; margin-top: 46px; }
-.settings-form > label:not(.preference-row) { margin-bottom: 20px; }
+.settings-form > label:not(.preference-row), .settings-form > .password-field { margin-bottom: 20px; }
 .settings-submit { margin-top: 24px; justify-content: flex-start; }
 .preference-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 102px; cursor: pointer; }
 .preference-row small { display: block; margin-top: 8px; font-weight: 400; }
@@ -289,7 +297,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
     .metric-highlight h2 { color: #c4dadf; }
     .metric-highlight strong { font-size: 1.8rem; }
     .settings-form { margin-top: 24px; gap: 13px; }
-    .settings-form > label:not(.preference-row) { margin-bottom: 8px; }
+    .settings-form > label:not(.preference-row), .settings-form > .password-field { margin-bottom: 8px; }
     .settings-submit { margin-top: 16px; }
     .preference-row { min-height: 76px; }
     .pill { min-height: 33px; background: white; }

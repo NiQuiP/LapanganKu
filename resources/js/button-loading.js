@@ -34,7 +34,7 @@ document.addEventListener('click', (event) => {
 
 document.addEventListener('click', (event) => {
     const button = event.target instanceof Element ? event.target.closest(selector) : null;
-    if (!button || button.matches(':disabled,[aria-disabled="true"]')) return;
+    if (!button || button.matches(':disabled,[aria-disabled="true"],[data-password-toggle]')) return;
     if (button instanceof HTMLButtonElement && button.type === 'submit' && button.form) return;
 
     if (button instanceof HTMLAnchorElement) {
