@@ -12,7 +12,9 @@
             </div>
             <div class="mobile-total"><span>Total bayar</span><strong><x-idr :amount="$booking->total_price" /></strong></div>
             <p class="notice" @if($attempt || $snap) data-booking-status="{{ url('/api/bookings/'.$booking->id) }}" data-ticket="{{ route('booking.show', $booking) }}" @endif>Batas pembayaran <strong data-expiry="{{ $booking->expires_at->timestamp }}">{{ $booking->expires_at->tz('Asia/Jakarta')->format('H:i:s') }} WIB</strong></p>
-            @if($snap)
+            @if($legacyPaymentPending)
+                <p class="notice">Booking ini memiliki pembayaran manual lama. Hubungi bantuan untuk memeriksa pembayaran sebelum melanjutkan.</p>
+            @elseif($snap)
                 <p class="notice">Sandbox – Simulasi Pembayaran</p>
                 <form class="stack" data-snap-checkout method="post" action="{{ route('checkout.pay', $booking) }}" data-sync="{{ route('checkout.sync', $booking) }}" data-ticket="{{ route('booking.show', $booking) }}">
                     @csrf
@@ -27,15 +29,6 @@
                     </div>
                     <p class="muted" data-snap-message role="status"></p>
                 </form>
-            @elseif(config('booking.payment_mode') === 'manual' || $attempt?->provider === 'manual')
-                @if($attempt?->provider === 'manual')
-                    <x-manual-payment :payment="$attempt" />
-                @else
-                    @unless($choosingMethod)
-                        <a class="button mobile-next-payment" href="{{ route('checkout', ['booking' => $booking, 'metode' => 1]) }}">Lanjut pembayaran</a>
-                    @endunless
-                    <x-payment-methods :booking="$booking" :choosing-method="$choosingMethod" />
-                @endif
             @elseif(config('booking.payment_mode') === 'mock' && app()->environment('local', 'testing'))
                 <p class="muted">Mode simulasi. Tidak ada uang yang ditagihkan.</p>
                 @if($attempt)
@@ -52,7 +45,7 @@
             @else
                 <p class="notice">Pembayaran belum tersedia pada lingkungan ini.</p>
             @endif
-            @unless($attempt?->provider === 'manual' && $attempt->payer_reference)
+            @unless($legacyPaymentPending)
             <form method="post" action="{{ route('booking.cancel', $booking) }}">@csrf<button class="button secondary">Batalkan booking</button></form>
             @endunless
         </section>

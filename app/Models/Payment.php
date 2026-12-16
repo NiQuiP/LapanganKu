@@ -17,6 +17,12 @@ class Payment extends Model
 
     protected $casts = ['paid_at' => 'immutable_datetime'];
 
+    public function requiresLegacyReconciliation(): bool
+    {
+        return $this->provider === 'manual' && $this->status === 'PENDING'
+            && ($this->payment_details !== null || $this->payer_reference !== null);
+    }
+
     public function booking()
     {
         return $this->belongsTo(Booking::class);

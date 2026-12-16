@@ -60,7 +60,12 @@ class BookingController extends Controller
         $attempt = $booking->payments()->where(fn ($query) => $query->where('status', 'PENDING')
             ->orWhere(fn ($snap) => $snap->where('provider', 'midtrans')->where('status', 'FAILED')))->first();
 
-        return view('bookings.checkout', compact('booking', 'attempt'));
+        $legacyPaymentPending = $attempt?->requiresLegacyReconciliation() ?? false;
+        if ($attempt?->provider === 'manual') {
+            $attempt = null;
+        }
+
+        return view('bookings.checkout', compact('booking', 'attempt', 'legacyPaymentPending'));
     }
 
     public function payment(Request $request, Booking $booking)
@@ -70,11 +75,9 @@ class BookingController extends Controller
         if ($mode === 'midtrans') {
             return response()->json(['token' => $this->bookings->snapToken($booking)])->header('Cache-Control', 'no-store');
         }
-        if ($mode !== 'manual') {
-            $this->allowMock();
-        }
+        $this->allowMock();
         $data = $request->validate(['method' => ['required', 'in:QRIS,VA,EWALLET,TRANSFER']]);
-        $payment = $this->bookings->attempt($booking, $data['method'], $mode);
+        $payment = $this->bookings->attempt($booking, $data['method']);
 
         return $request->is('api/*') ? response()->json($payment, $payment->wasRecentlyCreated ? 201 : 200) : redirect()->route('checkout', $booking);
     }

@@ -36,6 +36,10 @@ class MidtransPaymentTest extends TestCase
     {
         require_once base_path('vendor/midtrans/midtrans-php/tests/MT_Tests.php');
         [$booking, $slot, $customer] = $this->reservation();
+        $legacy = $booking->payments()->create([
+            'method' => 'TRANSFER', 'provider' => 'manual', 'status' => 'PENDING',
+            'amount' => $booking->total_price, 'reference' => 'UNUSED-MANUAL',
+        ]);
         Config::$isProduction = true;
         MT_Tests::$stubHttp = true;
         MT_Tests::$stubHttpResponse = '{"token":"snap-token"}';
@@ -44,13 +48,14 @@ class MidtransPaymentTest extends TestCase
             $this->actingAs($customer)->get(route('checkout', $booking))->assertOk()
                 ->assertSee('Sandbox – Simulasi Pembayaran');
             $this->postJson(route('checkout.pay', $booking), ['amount' => 1])->assertOk()->assertJsonPath('token', 'snap-token');
-            $payment = Payment::sole();
+            $this->assertSame('EXPIRED', $legacy->fresh()->status);
+            $payment = Payment::where('provider', 'midtrans')->sole();
             $this->assertFalse(Config::$isProduction);
             $this->assertSame('https://app.sandbox.midtrans.com/snap/v1/transactions', MT_Tests::$lastHttpRequest['url']);
             $this->assertSame(['order_id' => $payment->reference, 'gross_amount' => 150000], MT_Tests::$lastHttpRequest['data_hash']['transaction_details']);
             MT_Tests::$stubHttpResponse = '{"token":"second-token"}';
             $this->postJson(route('checkout.pay', $booking))->assertOk()->assertJsonPath('token', 'snap-token');
-            $this->assertDatabaseCount('payments', 1);
+            $this->assertDatabaseCount('payments', 2);
             $this->getJson('/api/bookings/'.$booking->id)->assertOk()->assertJsonMissingPath('payments.0.snap_token');
             $this->actingAs(User::factory()->create())->postJson('/api/bookings', [
                 'slotIds' => [$slot->id], 'idempotencyKey' => (string) Str::uuid(),
