@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Services\BookingService;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 
 class ManualPaymentController extends Controller
 {
-    public function instructions(Request $request, Payment $payment): RedirectResponse
+    public function instructions(Request $request, Payment $payment): JsonResponse|RedirectResponse
     {
         if ($payment->method === 'QRIS') {
             $request->validate([
@@ -33,15 +35,26 @@ class ManualPaymentController extends Controller
         }
 
         try {
-            $this->updatePending($payment, function (Payment $pending) use ($data) {
+            $this->updatePending($payment, function (Payment $pending) use ($request, $data) {
                 abort_if($pending->payment_details !== null, 409, 'Instruksi yang sudah dikirim tidak dapat diganti.');
                 $pending->update($data);
+                AuditLog::create([
+                    'user_id' => $request->user()->id,
+                    'action' => 'PAYMENT_INSTRUCTIONS_SET',
+                    'subject_id' => $pending->id,
+                    'context' => [
+                        'method' => $pending->method,
+                        'instruction_digest' => $pending->instruction_digest,
+                    ],
+                ]);
             });
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['qris_image' => 'Foto QRIS ini sudah digunakan pada transaksi lain.']);
         }
 
-        return back()->with('message', 'Instruksi pembayaran tersimpan.');
+        return $request->is('api/*')
+            ? response()->json($payment->refresh()->makeVisible(['instruction_digest', 'qris_image']))
+            : back()->with('message', 'Instruksi pembayaran tersimpan.');
     }
 
     public function report(Request $request, Payment $payment): RedirectResponse
@@ -60,7 +73,7 @@ class ManualPaymentController extends Controller
         return redirect()->route('checkout', $payment->booking_id)->with('message', 'Referensi dikirim untuk diperiksa admin.');
     }
 
-    public function verify(Request $request, Payment $payment, BookingService $bookings): RedirectResponse
+    public function verify(Request $request, Payment $payment, BookingService $bookings): JsonResponse|RedirectResponse
     {
         $data = $request->validate([
             'verified_reference' => ['required', 'string', 'min:4', 'max:120', Rule::unique('payments')->ignore($payment)],
@@ -72,7 +85,9 @@ class ManualPaymentController extends Controller
             throw ValidationException::withMessages(['verified_reference' => 'Referensi mutasi ini sudah dipakai.']);
         }
 
-        return back()->with('message', 'Pembayaran dan booking berhasil dikonfirmasi.');
+        return $request->is('api/*')
+            ? response()->json($payment->refresh()->makeVisible('verified_reference'))
+            : back()->with('message', 'Pembayaran dan booking berhasil dikonfirmasi.');
     }
 
     private function updatePending(Payment $payment, callable $update): void

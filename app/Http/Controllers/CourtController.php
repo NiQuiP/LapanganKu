@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Court;
 use App\Models\Favorite;
+use App\Models\MabarSession;
 use App\Models\Payment;
 use App\Models\SportType;
 use App\Services\BookingService;
@@ -26,6 +27,20 @@ class CourtController extends Controller
         return view('courts.home', ['courts' => $this->publicCourts()->orderBy('created_at')->orderBy('name')->limit(3)->get()]);
     }
 
+    public function mabar(Request $request)
+    {
+        $sessions = MabarSession::whereHas('booking', fn (Builder $query) => $query->upcomingForMabar())
+            ->with('booking.items.slot.court.venue')
+            ->withCount('participants')
+            ->withExists(['participants as joined' => fn (Builder $query) => $query->whereKey($request->user()?->id)])
+            ->latest()->paginate(12, pageName: 'sesi')->withQueryString();
+
+        return view('mabar.index', [
+            'sessions' => $sessions,
+            'courts' => $this->publicCourts()->orderBy('name')->paginate(12)->withQueryString(),
+        ]);
+    }
+
     public function index(Request $request)
     {
         $filters = $request->validate([
@@ -33,12 +48,14 @@ class CourtController extends Controller
             'sport' => ['nullable', 'uuid'], 'price' => ['nullable', 'integer', 'min:0'],
         ]);
         $query = $this->publicCourts();
-        if ($term = $filters['q'] ?? null) {
-            $query->where(fn ($query) => $query->where('name', 'like', '%'.$term.'%')
-                ->orWhereHas('venue', fn ($venue) => $venue->where('address', 'like', '%'.$term.'%')));
+        if (isset($filters['q'])) {
+            $pattern = $this->searchPattern($filters['q']);
+            $query->where(fn ($query) => $query->whereRaw("name LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereHas('venue', fn ($venue) => $venue->whereRaw("address LIKE ? ESCAPE '!'", [$pattern])));
         }
-        if ($city = $filters['city'] ?? null) {
-            $query->whereHas('venue', fn ($venue) => $venue->where('address', 'like', '%'.$city.'%'));
+        if (isset($filters['city'])) {
+            $pattern = $this->searchPattern($filters['city']);
+            $query->whereHas('venue', fn ($venue) => $venue->whereRaw("address LIKE ? ESCAPE '!'", [$pattern]));
         }
         if ($sport = $filters['sport'] ?? null) {
             $query->where('sport_type_id', $sport);
@@ -53,6 +70,11 @@ class CourtController extends Controller
         ]);
     }
 
+    private function searchPattern(string $term): string
+    {
+        return '%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+    }
+
     public function show(Request $request, Court $court)
     {
         $court = $this->publicCourts()->findOrFail($court->id);
@@ -62,7 +84,7 @@ class CourtController extends Controller
 
         $saved = $request->user()?->role === 'CUSTOMER' && Favorite::where('user_id', $request->user()->id)->where('court_id', $court->id)->exists();
 
-        return view('courts.show', ['court' => $court, 'saved' => $saved, ...$this->availability($request, $court)]);
+        return view('courts.show', ['court' => $court, 'saved' => $saved, 'maxDate' => CarbonImmutable::today('Asia/Jakarta')->addDays(90)->toDateString(), ...$this->availability($request, $court)]);
     }
 
     public function slots(Request $request, Court $court)

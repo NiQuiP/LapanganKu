@@ -16,17 +16,29 @@ class DatabaseSeeder extends Seeder
         $sports = collect(['Futsal', 'Badminton', 'Basket', 'Voli'])->mapWithKeys(
             fn ($name) => [$name => SportType::firstOrCreate(['name' => $name])]
         );
-        if (! app()->environment('local', 'testing')) {
+        $mitraEmail = 'mitra@lapanganku.test';
+        if (app()->environment('local', 'testing')) {
+            if (! User::where('email', $mitraEmail)->exists()) {
+                User::where('email', 'owner@lapanganku.test')->where('role', 'OWNER')
+                    ->update(['email' => $mitraEmail]);
+            }
+
+            foreach (['CUSTOMER' => 'Pelanggan Demo', 'OWNER' => 'Mitra Demo', 'ADMIN' => 'Admin Demo'] as $role => $name) {
+                $email = $role === 'OWNER' ? $mitraEmail : strtolower($role).'@lapanganku.test';
+                $user = User::firstOrNew(['email' => $email]);
+                if (! $user->exists) {
+                    $user->forceFill(['name' => $name, 'role' => $role, 'password' => 'LapanganKu-Demo!'])->save();
+                }
+            }
+        } elseif (! config('booking.demo_payments') || config('booking.payment_mode') !== 'mock') {
             return;
         }
-        foreach (['CUSTOMER' => 'Pelanggan Demo', 'OWNER' => 'Mitra Demo', 'ADMIN' => 'Admin Demo'] as $role => $name) {
-            $email = strtolower($role).'@lapanganku.test';
-            $user = User::firstOrNew(['email' => $email]);
-            if (! $user->exists) {
-                $user->forceFill(['name' => $name, 'role' => $role, 'password' => 'LapanganKu-Demo!'])->save();
-            }
+
+        $owner = User::where('email', $mitraEmail)->where('role', 'OWNER')->first();
+        if (! $owner) {
+            return;
         }
-        $owner = User::where('email', 'owner@lapanganku.test')->firstOrFail();
+
         $venue = Venue::firstOrCreate(['name' => 'Arena Olahraga Jakarta', 'owner_id' => $owner->id], [
             'address' => 'Senayan, Jakarta Selatan', 'status' => 'APPROVED', 'description' => 'Venue olahraga indoor untuk latihan dan pertandingan.',
         ]);

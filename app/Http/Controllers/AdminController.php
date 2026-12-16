@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 class AdminController extends Controller
 {
-    public function dashboard()
+    public function dashboard(Request $request)
     {
         $metrics = [
             'Mitra aktif' => User::where('role', 'OWNER')->where('is_active', true)->count(),
@@ -25,6 +25,10 @@ class AdminController extends Controller
             return [$day->toDateString() => Payment::where('status', 'PAID')->where('paid_at', '>=', $day->utc())
                 ->where('paid_at', '<', $day->addDay()->utc())->sum('amount')];
         });
+
+        if ($request->is('api/*')) {
+            return response()->json(['metrics' => $metrics, 'daily' => $days]);
+        }
 
         return view('management.dashboard', ['title' => 'Ringkasan platform', 'metrics' => $metrics, 'days' => $days]);
     }
@@ -39,7 +43,11 @@ class AdminController extends Controller
     public function updateUser(Request $request, User $user)
     {
         abort_if($request->user()->is($user), 403, 'Akun admin sendiri tidak dapat diubah.');
-        $data = $request->validate(['role' => ['required', 'in:CUSTOMER,OWNER,ADMIN'], 'is_active' => ['required', 'boolean']]);
+        if (! $request->is('api/*') && ! $request->expectsJson()) {
+            abort_if($request->input('role') === 'ADMIN', 422, 'Akun admin dikelola melalui provisioning.');
+        }
+
+        $data = $request->validate(['role' => ['required', 'in:CUSTOMER,OWNER'], 'is_active' => ['required', 'boolean']]);
         DB::transaction(function () use ($request, $user, $data) {
             $locked = User::query()->lockForUpdate()->findOrFail($user->id);
             abort_if($locked->role === 'ADMIN', 403, 'Akun admin dikelola melalui provisioning.');
@@ -76,12 +84,20 @@ class AdminController extends Controller
     {
         $items = Payment::with('booking')->latest()->paginate(15);
 
-        return $request->is('api/*') ? response()->json($items) : view('management.transactions', compact('items'));
+        if ($request->is('api/*')) {
+            $items->through(fn (Payment $payment) => $payment->makeVisible(['verified_reference', 'instruction_digest', 'qris_image']));
+
+            return response()->json($items);
+        }
+
+        return view('management.transactions', compact('items'));
     }
 
-    public function audit()
+    public function audit(Request $request)
     {
-        return view('management.audit', ['items' => AuditLog::latest()->paginate(20)]);
+        $items = AuditLog::latest()->paginate(20);
+
+        return $request->is('api/*') ? response()->json($items) : view('management.audit', compact('items'));
     }
 
     private function record(Request $request, string $action, string $id, array $data): void

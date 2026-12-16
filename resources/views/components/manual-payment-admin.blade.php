@@ -25,6 +25,6 @@
             <p class="muted">Instruksi sudah dikirim. Menunggu laporan pelanggan.</p>
         @endif
     </section>
-@elseif($payment->provider === 'manual' && $payment->payer_reference && $payment->status === 'EXPIRED')
+@elseif($payment->provider === 'manual' && $payment->payer_reference && ($payment->status === 'EXPIRED' || ($payment->status === 'PENDING' && ! $payment->booking->expires_at->isFuture())))
     <p class="muted manual-admin">Booking kedaluwarsa. Cocokkan laporan <strong>{{ $payment->payer_reference }}</strong> dengan mutasi dan selesaikan di luar booking ini.</p>
 @endif

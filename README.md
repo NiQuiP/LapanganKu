@@ -37,7 +37,7 @@ Gunakan kredensial berikut pada database demo lokal yang sudah diperbarui. Insta
 | Peran | Email | Kata sandi | Halaman |
 | --- | --- | --- | --- |
 | Pelanggan | customer@lapanganku.test | `Lapanganku-Customer123` | /lapangan |
-| Mitra | owner@lapanganku.test | `Lapanganku-Mitra123` | /owner |
+| Mitra | mitra@lapanganku.test | `Lapanganku-Mitra123` | /owner |
 | Admin | admin@lapanganku.test | `Lapanganku-Admin123` | /admin |
 
 Daftar dengan email baru untuk menguji registrasi. Seeder menyiapkan slot dua minggu ke depan dan bisa dijalankan ulang. Pembayaran memakai mode manual (`PAYMENT_MODE=manual`). Pelanggan memilih metode, admin menyiapkan instruksi dari **Monitoring Transaksi**, pelanggan mengirim referensi pembayaran, lalu admin mencocokkan nominal dan referensi dengan mutasi merchant sebelum mengonfirmasi booking.

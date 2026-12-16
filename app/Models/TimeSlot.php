@@ -15,6 +15,21 @@ class TimeSlot extends Model
 
     protected $casts = ['start_at' => 'immutable_datetime', 'end_at' => 'immutable_datetime', 'hold_expires_at' => 'immutable_datetime'];
 
+    public function hasExpiredHold(): bool
+    {
+        return $this->status === 'HELD' && ($this->hold_expires_at?->lessThanOrEqualTo(now()) ?? false);
+    }
+
+    public function bookingItems()
+    {
+        return $this->hasMany(BookingItem::class, 'slot_id');
+    }
+
+    public function isRemovable(): bool
+    {
+        return in_array($this->status, ['AVAILABLE', 'BLOCKED'], true) && $this->start_at->isFuture();
+    }
+
     public function court()
     {
         return $this->belongsTo(Court::class);
