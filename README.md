@@ -48,6 +48,37 @@ Daftar dengan email baru untuk menguji registrasi. Seeder menyiapkan slot dua mi
 
 Selesaikan verifikasi sebelum batas pemesanan habis. Untuk laporan pembayaran yang terlambat, periksa mutasi dan selesaikan secara manual tanpa mengaktifkan kembali slot kedaluwarsa. Mode `mock` hanya tersedia di lingkungan lokal dan pengujian otomatis.
 
+## Midtrans Snap Sandbox
+
+Aktifkan ekstensi PHP cURL. Dari Dashboard **Midtrans Sandbox**, salin Server Key dan Client Key ke `.env` lokal.
+
+```dotenv
+PAYMENT_MODE=midtrans
+MIDTRANS_SERVER_KEY=
+MIDTRANS_CLIENT_KEY=
+```
+
+Gunakan kunci dengan awalan `SB-Mid-server-` dan `SB-Mid-client-`. Server Key hanya dipakai di backend. Integrasi selalu memakai endpoint Sandbox dan memaksa `is_production` ke `false`. Mode `manual` tetap menjadi bawaan untuk instalasi yang sudah memakai alur tersebut.
+
+```powershell
+composer install
+php artisan config:clear
+php artisan migrate
+npm.cmd run build
+php artisan serve
+```
+
+Di terminal terpisah, jalankan `php artisan schedule:work` dan worker antrean seperti petunjuk di atas.
+
+1. Masuk sebagai pelanggan, pilih slot, lalu lanjutkan ke checkout berlabel **Sandbox – Simulasi Pembayaran**.
+2. Klik **Bayar dengan Midtrans**, pilih Virtual Account Sandbox yang tersedia, lalu masukkan nomor VA di [Midtrans Sandbox Simulator](https://simulator.midtrans.com/). Gunakan simulator untuk seluruh pembayaran.
+3. Pada localhost, klik **Periksa status pembayaran** setelah menyelesaikan simulasi. Aplikasi juga memeriksa status dari backend saat popup Snap selesai atau ditutup. Pembayaran lunas mengonfirmasi booking dan muncul pada riwayat pelanggan serta Monitoring Transaksi dan ringkasan admin.
+4. Untuk menguji alur lain, biarkan pembayaran belum selesai untuk melihat status menunggu, batalkan dari checkout, atau tunggu sampai kedaluwarsa lalu jalankan `php artisan bookings:expire`. Snap dapat mengizinkan percobaan ulang melalui token yang sama setelah satu pembayaran gagal.
+
+Untuk menguji webhook, atur **Payment Notification URL** pada Dashboard Midtrans Sandbox ke `https://<host-uji>/payments/midtrans/webhook`. Gunakan host pengujian HTTPS yang dapat dijangkau Midtrans. Aplikasi memvalidasi signature, membaca status langsung dari Midtrans, lalu mencocokkan order dan nominal sebelum memperbarui booking. Localhost dapat memakai tombol sinkronisasi tanpa webhook.
+
+Status pembayaran disimpan sebagai `PENDING`, `PAID`, `FAILED`, `EXPIRED`, atau `CANCELLED`. Scheduler menahan slot selama status Midtrans masih terbuka atau sementara gagal diverifikasi. Jika pelanggan belum memilih kanal, API status dapat mengembalikan 404. Scheduler melepas sesi tersebut setelah batas waktu ditambah 90 detik untuk memberi waktu propagasi status. Uji otomatis tersedia dengan `php artisan test --filter=MidtransPaymentTest`.
+
 ## Verifikasi
 
 Gunakan database MySQL terpisah dengan akhiran `_test`. Suite Laravel dapat membangun ulang skema database pengujian. Pastikan variabel di bawah menunjuk ke database pengujian kosong yang memang disediakan untuk suite ini.

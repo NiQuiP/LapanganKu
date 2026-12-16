@@ -6,6 +6,7 @@ use App\Http\Controllers\AuthController as Session;
 use App\Http\Controllers\BookingController as Bookings;
 use App\Http\Controllers\CourtController as Courts;
 use App\Http\Controllers\ManualPaymentController as ManualPayment;
+use App\Http\Controllers\MidtransWebhookController;
 use App\Http\Controllers\OwnerController as Owner;
 use App\Http\Middleware\RequireRole;
 use Illuminate\Support\Facades\Route;
@@ -15,6 +16,7 @@ Route::get('/lapangan', [Courts::class, 'index'])->name('courts.index');
 Route::get('/lapangan/{court}', [Courts::class, 'show'])->name('courts.show');
 Route::view('/open-mabar', 'mabar.index')->name('mabar');
 Route::view('/bantuan', 'account.help')->name('help');
+Route::post('/payments/midtrans/webhook', MidtransWebhookController::class)->name('midtrans.webhook');
 
 Route::middleware('guest')->group(function () {
     Route::view('/login', 'auth.form')->name('login');
@@ -32,6 +34,7 @@ Route::middleware(['auth', RequireRole::class.':CUSTOMER'])->group(function () {
     Route::post('/booking/{booking}/ulasan', [Account::class, 'review'])->name('booking.review');
     Route::get('/checkout/{booking}', [Bookings::class, 'checkout'])->name('checkout');
     Route::post('/checkout/{booking}', [Bookings::class, 'payment'])->name('checkout.pay');
+    Route::post('/checkout/{booking}/sync', [Bookings::class, 'syncPayment'])->middleware('throttle:12,1')->name('checkout.sync');
     Route::post('/pembayaran/{payment}/lapor', [ManualPayment::class, 'report'])->middleware('throttle:10,1')->name('payment.report');
     Route::post('/simulasi/{payment}', [Bookings::class, 'simulate'])->middleware('throttle:20,1')->name('payment.simulate');
     Route::get('/favorit', [Account::class, 'favorites'])->name('favorites');

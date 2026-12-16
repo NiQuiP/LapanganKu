@@ -1,3 +1,4 @@
+import './snap-checkout';
 import Alpine from 'alpinejs';
 import { showButtonLoading } from './button-loading';
 import { createIcons, Building2, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, Eye, EyeOff, House, LayoutDashboard, Menu, Search, SearchX, Ticket, UserRound } from 'lucide';

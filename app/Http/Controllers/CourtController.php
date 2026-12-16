@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Court;
 use App\Models\Favorite;
+use App\Models\Payment;
 use App\Models\SportType;
 use App\Services\BookingService;
 use Carbon\CarbonImmutable;
@@ -80,8 +81,12 @@ class CourtController extends Controller
         $now = $this->bookings->clock();
         $slots = $court->slots()->where('start_at', '>=', $day->utc())->where('start_at', '<', $day->addDay()->utc())
             ->where('start_at', '>', $now)->orderBy('start_at')->get();
-        $slots->each(function ($slot) use ($now) {
-            $slot->setAttribute('selectable', $slot->status === 'AVAILABLE' || ($slot->status === 'HELD' && $slot->hold_expires_at?->lessThanOrEqualTo($now)));
+        $snapHolds = Payment::where('provider', 'midtrans')->whereIn('status', ['PENDING', 'FAILED'])
+            ->whereIn('booking_id', $slots->pluck('held_by_booking_id')->filter()->unique())
+            ->pluck('booking_id')->flip();
+        $slots->each(function ($slot) use ($now, $snapHolds) {
+            $slot->setAttribute('selectable', $slot->status === 'AVAILABLE' || ($slot->status === 'HELD'
+                && $slot->hold_expires_at?->lessThanOrEqualTo($now) && ! $snapHolds->has($slot->held_by_booking_id)));
         });
 
         return ['date' => $day->toDateString(), 'today' => $today->toDateString(), 'slots' => $slots->makeHidden(['held_by_booking_id', 'hold_expires_at'])];
