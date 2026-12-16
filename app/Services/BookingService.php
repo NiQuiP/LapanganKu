@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Jobs\NotifyBookingConfirmed;
-use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\Court;
 use App\Models\Payment;
@@ -69,6 +68,7 @@ class BookingService
 
     public function attempt(Booking $booking, string $method, string $provider = 'mock'): Payment
     {
+        abort_unless(in_array($provider, ['mock', 'midtrans'], true), 422, 'Penyedia pembayaran tidak tersedia.');
         $this->expire($booking->id);
 
         return DB::transaction(function () use ($booking, $method, $provider) {
@@ -78,14 +78,13 @@ class BookingService
             if ($existing && $existing->provider === $provider && $existing->method === $method) {
                 return $existing;
             }
-            abort_if(in_array($existing?->provider, ['manual', 'midtrans'], true), 409, 'Metode sudah dipilih untuk pembayaran ini.');
+            abort_if($existing?->provider === 'midtrans', 409, 'Metode sudah dipilih untuk pembayaran ini.');
+            abort_if($existing?->requiresLegacyReconciliation(), 409, 'Hubungi bantuan untuk pembayaran manual sebelumnya.');
             $existing?->update(['status' => 'EXPIRED']);
 
             return $locked->payments()->create([
                 'amount' => $locked->total_price, 'method' => $method, 'provider' => $provider,
-                'reference' => match ($provider) {
-                    'manual' => 'MAN-', 'midtrans' => 'LK-SB-', default => 'SIM-',
-                }.Str::uuid(), 'status' => 'PENDING',
+                'reference' => ($provider === 'midtrans' ? 'LK-SB-' : 'SIM-').Str::uuid(), 'status' => 'PENDING',
             ]);
         }, 3);
     }
@@ -203,27 +202,6 @@ class BookingService
         }, 3);
     }
 
-    public function verifyManual(Payment $payment, User $admin, string $reference): void
-    {
-        abort_unless($admin->role === 'ADMIN' && $admin->is_active, 403);
-
-        DB::transaction(function () use ($payment, $admin, $reference) {
-            $booking = Booking::lockForUpdate()->findOrFail($payment->booking_id);
-            $attempt = Payment::lockForUpdate()->findOrFail($payment->id);
-            if ($attempt->status === 'PAID') {
-                abort_unless($attempt->verified_reference === $reference, 409, 'Pembayaran sudah diverifikasi.');
-
-                return;
-            }
-
-            abort_unless($attempt->provider === 'manual' && $attempt->status === 'PENDING' && $attempt->payment_details
-                && $attempt->payer_reference && $attempt->amount === $booking->total_price && $this->payable($booking), 409, 'Pembayaran belum siap diverifikasi atau telah kedaluwarsa.');
-            $attempt->update(['verified_reference' => $reference]);
-            $this->confirm($booking, $attempt);
-            AuditLog::create(['user_id' => $admin->id, 'action' => 'PAYMENT_VERIFIED', 'subject_id' => $attempt->id, 'context' => ['booking_id' => $booking->id]]);
-        }, 3);
-    }
-
     private function confirm(Booking $booking, Payment $attempt): Booking
     {
         $ids = $booking->items()->pluck('slot_id');
@@ -276,7 +254,8 @@ class BookingService
                 return $booking;
             }
             if ($status === 'CANCELLED') {
-                abort_if($booking->payments()->where('provider', 'manual')->where('status', 'PENDING')->whereNotNull('payer_reference')->exists(), 409, 'Pembayaran sedang diperiksa admin.');
+                $legacyPayment = $booking->payments()->where('provider', 'manual')->where('status', 'PENDING')->first();
+                abort_if($legacyPayment?->requiresLegacyReconciliation(), 409, 'Hubungi bantuan untuk pembayaran manual sebelumnya.');
                 abort_unless($this->payable($booking), 409, 'Pesanan hanya dapat dibatalkan sebelum masa pembayaran berakhir.');
             }
 

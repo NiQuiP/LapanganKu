@@ -6,7 +6,6 @@ use App\Http\Controllers\AuthController as Session;
 use App\Http\Controllers\BookingController as Bookings;
 use App\Http\Controllers\CourtController as Courts;
 use App\Http\Controllers\MabarController;
-use App\Http\Controllers\ManualPaymentController as ManualPayment;
 use App\Http\Controllers\MidtransWebhookController;
 use App\Http\Controllers\OwnerController as Owner;
 use App\Http\Controllers\PasswordResetController;
@@ -45,7 +44,6 @@ Route::middleware(['auth', RequireRole::class.':CUSTOMER'])->group(function () {
     Route::get('/checkout/{booking}', [Bookings::class, 'checkout'])->name('checkout');
     Route::post('/checkout/{booking}', [Bookings::class, 'payment'])->name('checkout.pay');
     Route::post('/checkout/{booking}/sync', [Bookings::class, 'syncPayment'])->middleware('throttle:12,1')->name('checkout.sync');
-    Route::post('/pembayaran/{payment}/lapor', [ManualPayment::class, 'report'])->middleware('throttle:10,1')->name('payment.report');
     Route::post('/simulasi/{payment}', [Bookings::class, 'simulate'])->middleware('throttle:20,1')->name('payment.simulate');
     Route::get('/favorit', [Account::class, 'favorites'])->name('favorites');
     Route::match(['put', 'delete'], '/favorit', [Account::class, 'favorite'])->name('favorites.save');
@@ -87,8 +85,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', RequireRole::class.'
     Route::get('/mitra', [Admin::class, 'venues'])->name('venues');
     Route::patch('/mitra/{venue}', [Admin::class, 'updateVenue'])->name('venues.update');
     Route::get('/transaksi', [Admin::class, 'transactions'])->name('transactions');
-    Route::post('/transaksi/{payment}/instruksi', [ManualPayment::class, 'instructions'])->name('payment.instructions');
-    Route::post('/transaksi/{payment}/verifikasi', [ManualPayment::class, 'verify'])->name('payment.verify');
     Route::get('/audit', [Admin::class, 'audit'])->name('audit');
 });
 
@@ -140,7 +136,5 @@ Route::prefix('api')->group(function () {
         Route::get('/transactions', [Admin::class, 'transactions']);
         Route::get('/dashboard', [Admin::class, 'dashboard']);
         Route::get('/audit', [Admin::class, 'audit']);
-        Route::post('/transactions/{payment}/instructions', [ManualPayment::class, 'instructions']);
-        Route::post('/transactions/{payment}/verify', [ManualPayment::class, 'verify']);
     });
 });

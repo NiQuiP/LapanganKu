@@ -5,7 +5,8 @@ async function expectViewportFit(page) {
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 }
 
-test('mobile guest keeps slot selection through login and receives a manually verified ticket', async ({ page, browser }) => {
+test('mobile guest keeps slot selection through login and receives a simulated ticket', async ({ page }) => {
+    test.skip(process.env.E2E_PAYMENT_MODE !== 'mock', 'Run against a local server with PAYMENT_MODE=mock.');
     test.setTimeout(90_000);
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('/');
@@ -38,33 +39,8 @@ test('mobile guest keeps slot selection through login and receives a manually ve
     await page.getByRole('radio', { name: 'Transfer Bank' }).check();
     await page.getByRole('button', { name: 'Lanjutkan pembayaran' }).click();
     await expectViewportFit(page);
-    await expect(page.getByText('Menunggu admin menyiapkan instruksi')).toBeVisible();
-    const reference = await page.getByText('Referensi booking').locator('strong').textContent();
-
-    const adminContext = await browser.newContext({ baseURL: new URL(page.url()).origin });
-    try {
-        const adminPage = await adminContext.newPage();
-        await adminPage.goto('/login');
-        await adminPage.getByLabel('Email aktif').fill('admin@lapanganku.test');
-        await adminPage.getByLabel('Kata sandi').fill('LapanganKu-Demo!');
-        await adminPage.getByRole('button', { name: 'Masuk', exact: true }).click();
-        await adminPage.goto('/admin/transaksi');
-        const row = adminPage.locator('.data-row').filter({ hasText: reference });
-        await row.getByLabel('Instruksi pembayaran').fill('Rekening contoh untuk pengujian lokal');
-        await row.getByRole('button', { name: 'Kirim instruksi' }).click();
-
-        await page.reload();
-        const reportReference = 'LOCAL-' + Date.now();
-        await page.getByLabel('Referensi pembayaran').fill(reportReference);
-        await page.getByRole('button', { name: 'Laporkan pembayaran' }).click();
-        await adminPage.reload();
-        await row.getByLabel('Referensi dari mutasi merchant').fill(reportReference);
-        await row.getByRole('button', { name: 'Konfirmasi lunas' }).click();
-    } finally {
-        await adminContext.close();
-    }
-
-    await page.reload();
+    await page.getByRole('button', { name: 'Simulasikan berhasil' }).click();
+    await page.getByRole('link', { name: 'Lihat E-ticket' }).click();
     await expect(page.getByRole('heading', { name: 'E-ticket LapanganKu' })).toBeVisible();
     await expectViewportFit(page);
     await expect(page.locator('.ticket')).toContainText('LK-');
@@ -121,7 +97,7 @@ test('mobile account navigation stays available across settings', async ({ page 
         await expectViewportFit(page);
     }
 
-    await page.getByRole('link', { name: 'Kembali ke LapanganKu' }).last().click();
+    await page.getByRole('link', { name: 'Kembali', exact: true }).last().click();
     await expect(page.getByRole('navigation', { name: 'Navigasi bawah' }).getByRole('link', { name: 'Beranda' })).toHaveAttribute('aria-current', 'page');
 });
 

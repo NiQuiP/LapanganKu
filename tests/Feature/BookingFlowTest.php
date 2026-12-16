@@ -11,7 +11,6 @@ use App\Models\User;
 use App\Models\Venue;
 use App\Services\BookingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -202,46 +201,6 @@ class BookingFlowTest extends TestCase
         $this->assertTrue(Hash::check($password['password'], $user->fresh()->password));
     }
 
-    public function test_manual_qris_requires_an_admin_image_upload_and_verification(): void
-    {
-        config(['booking.payment_mode' => 'manual']);
-        [, , $slot] = $this->inventory();
-        $customer = User::factory()->create();
-        $admin = User::factory()->create();
-        $admin->forceFill(['role' => 'ADMIN'])->save();
-
-        $this->actingAs($customer)->postJson('/api/bookings', ['slotIds' => [$slot->id], 'idempotencyKey' => (string) Str::uuid()])->assertCreated();
-        $booking = Booking::sole();
-        $this->post(route('checkout.pay', $booking), ['method' => 'QRIS'])->assertRedirect(route('checkout', $booking));
-        $payment = Payment::sole();
-        $this->assertSame('manual', $payment->provider);
-        $this->get(route('checkout', $booking))->assertOk()->assertSee('Menunggu admin')->assertDontSee('Simulasikan berhasil');
-        $this->postJson(route('admin.payment.instructions', $payment), ['payment_details' => 'invalid'])->assertForbidden();
-        $this->post(route('payment.report', $payment), ['payer_reference' => 'PAY-1234'])->assertConflict();
-
-        $this->actingAs($admin)->post(route('admin.payment.instructions', $payment), ['payment_details' => 'invalid'])->assertSessionHasErrors('qris_image');
-        $photo = UploadedFile::fake()->image('qris.png');
-        $this->post(route('admin.payment.instructions', $payment), ['qris_image' => $photo])->assertRedirect();
-        $image = 'data:image/png;base64,'.base64_encode($photo->get());
-        $this->assertSame($image, $payment->fresh()->qris_image);
-        $this->post(route('admin.payment.verify', $payment), ['verified_reference' => 'BANK-1234'])->assertConflict();
-
-        $this->actingAs($customer)->get(route('checkout', $booking))->assertOk()->assertSee($image);
-        $this->post(route('payment.report', $payment), ['payer_reference' => 'PAY-1234'])->assertRedirect(route('checkout', $booking));
-        $this->assertSame('HELD', $slot->fresh()->status);
-        $this->post(route('booking.cancel', $booking))->assertConflict();
-
-        $this->actingAs($admin)->post(route('admin.payment.verify', $payment), ['verified_reference' => 'BANK-1234'])->assertRedirect();
-        $this->assertSame('PAID', $payment->fresh()->status);
-        $this->assertSame('BOOKED', $slot->fresh()->status);
-        $this->assertSame('CONFIRMED', $booking->fresh()->status);
-        $this->assertDatabaseHas('audit_logs', [
-            'user_id' => $admin->id, 'subject_id' => $payment->id, 'action' => 'PAYMENT_INSTRUCTIONS_SET',
-        ]);
-        $this->get('/admin/audit')->assertOk()->assertSee('PAYMENT_INSTRUCTIONS_SET');
-        $this->assertDatabaseCount('audit_logs', 2);
-    }
-
     public function test_admin_cannot_promote_users_to_admin(): void
     {
         $admin = User::factory()->create(['role' => 'ADMIN']);
@@ -268,39 +227,34 @@ class BookingFlowTest extends TestCase
         }
     }
 
-    public function test_admin_payment_api_and_expiry_warning(): void
+    public function test_legacy_manual_payments_are_read_only(): void
     {
-        config(['booking.payment_mode' => 'manual']);
-        [$owner, , $first, $second] = $this->inventory();
+        config(['booking.payment_mode' => 'midtrans']);
+        [$owner, , $slot] = $this->inventory();
         $customer = User::factory()->create();
         $admin = User::factory()->create(['role' => 'ADMIN']);
-        $bookings = app(BookingService::class);
-        $booking = $bookings->reserve($customer, [$first->id], (string) Str::uuid());
-        $this->actingAs($customer)->postJson("/api/bookings/{$booking->id}/payments", ['method' => 'TRANSFER'])->assertCreated();
-        $payment = $booking->payments()->sole();
-        $endpoint = "/api/admin/transactions/{$payment->id}";
-        $this->postJson($endpoint.'/instructions', ['payment_details' => 'Transfer bank'])->assertForbidden();
+        $booking = app(BookingService::class)->reserve($customer, [$slot->id], (string) Str::uuid());
+        $payment = $booking->payments()->create([
+            'method' => 'TRANSFER', 'provider' => 'manual', 'status' => 'PENDING',
+            'amount' => $booking->total_price, 'reference' => 'LEGACY-TEST',
+            'payer_reference' => 'PAY-LEGACY', 'payment_details' => 'Rekening lama',
+        ]);
+
+        $this->actingAs($customer)->get(route('checkout', $booking))->assertOk()
+            ->assertSee('pembayaran manual lama')->assertDontSee('Rekening lama')->assertDontSee('Bayar dengan Midtrans');
+        $this->postJson(route('checkout.pay', $booking))->assertConflict();
+        $this->postJson(route('booking.cancel', $booking))->assertConflict();
+        $this->assertSame('PENDING', $payment->fresh()->status);
+        $this->assertDatabaseCount('payments', 1);
 
         $this->actingAs($admin)->getJson('/api/admin/dashboard')->assertOk()->assertJsonStructure(['metrics', 'daily']);
-        $this->postJson($endpoint.'/instructions', ['payment_details' => 'Transfer bank'])
-            ->assertOk()->assertJsonPath('payment_details', 'Transfer bank');
-        $this->getJson('/api/admin/audit')->assertOk()->assertJsonPath('data.0.action', 'PAYMENT_INSTRUCTIONS_SET');
-        $payment->update(['payer_reference' => 'PAY-1234']);
-        $this->postJson($endpoint.'/verify', ['verified_reference' => 'BANK-1234'])->assertOk()->assertJsonPath('status', 'PAID');
-        $this->getJson('/api/admin/transactions')->assertOk()
-            ->assertJsonPath('data.0.verified_reference', 'BANK-1234')
-            ->assertJsonStructure(['data' => [['qris_image', 'instruction_digest']]]);
-
-        $expired = $bookings->reserve($customer, [$second->id], (string) Str::uuid());
-        $expired->update(['expires_at' => now()->subMinute()]);
-        $pending = $expired->payments()->create([
-            'method' => 'TRANSFER', 'provider' => 'manual', 'status' => 'PENDING',
-            'amount' => $expired->total_price, 'reference' => 'EXPIRED-TEST', 'payer_reference' => 'PAY-EXP',
-        ]);
-        $this->get('/admin/transaksi')->assertOk()->assertSee('Booking kedaluwarsa')->assertSee('PAY-EXP');
-        $this->assertSame('PENDING', $pending->fresh()->status);
+        $this->getJson('/api/admin/audit')->assertOk();
+        $this->getJson('/api/admin/transactions')->assertOk()->assertJsonPath('data.0.provider', 'manual');
+        $this->postJson("/api/admin/transactions/{$payment->id}/verify")->assertNotFound();
+        $this->postJson("/api/admin/transactions/{$payment->id}/instructions")->assertNotFound();
+        $booking->update(['expires_at' => now()->subMinute()]);
+        $this->get('/admin/transaksi')->assertOk()->assertSee('Booking kedaluwarsa')->assertSee('PAY-LEGACY');
         $this->actingAs($owner)->getJson('/api/admin/transactions')->assertForbidden();
-        $this->assertArrayNotHasKey('verified_reference', $payment->fresh()->toArray());
     }
 
     public function test_owner_court_api_accepts_facilities_and_web_form_restores_values(): void
