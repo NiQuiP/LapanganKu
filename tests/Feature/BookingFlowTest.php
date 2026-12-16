@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Models\Venue;
 use App\Services\BookingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -193,7 +194,7 @@ class BookingFlowTest extends TestCase
         $this->assertTrue(Hash::check($password['password'], $user->fresh()->password));
     }
 
-    public function test_manual_qris_requires_valid_amount_and_admin_verification(): void
+    public function test_manual_qris_requires_an_admin_image_upload_and_verification(): void
     {
         config(['booking.payment_mode' => 'manual']);
         [, , $slot] = $this->inventory();
@@ -210,13 +211,14 @@ class BookingFlowTest extends TestCase
         $this->postJson(route('admin.payment.instructions', $payment), ['payment_details' => 'invalid'])->assertForbidden();
         $this->post(route('payment.report', $payment), ['payer_reference' => 'PAY-1234'])->assertConflict();
 
-        $this->actingAs($admin)->post(route('admin.payment.instructions', $payment), ['payment_details' => 'invalid'])->assertSessionHasErrors('payment_details');
-        $payload = '00020101021226180014ID.CO.QRIS.WWW530336054061500005802ID5909DEMO TEST6007JAKARTA630421F9';
-        $this->post(route('admin.payment.instructions', $payment), ['payment_details' => $payload])->assertRedirect();
-        $this->assertSame($payload, $payment->fresh()->payment_details);
+        $this->actingAs($admin)->post(route('admin.payment.instructions', $payment), ['payment_details' => 'invalid'])->assertSessionHasErrors('qris_image');
+        $photo = UploadedFile::fake()->image('qris.png');
+        $this->post(route('admin.payment.instructions', $payment), ['qris_image' => $photo])->assertRedirect();
+        $image = 'data:image/png;base64,'.base64_encode($photo->get());
+        $this->assertSame($image, $payment->fresh()->qris_image);
         $this->post(route('admin.payment.verify', $payment), ['verified_reference' => 'BANK-1234'])->assertConflict();
 
-        $this->actingAs($customer)->get(route('checkout', $booking))->assertOk()->assertSee('data-payment-qr', false);
+        $this->actingAs($customer)->get(route('checkout', $booking))->assertOk()->assertSee($image);
         $this->post(route('payment.report', $payment), ['payer_reference' => 'PAY-1234'])->assertRedirect(route('checkout', $booking));
         $this->assertSame('HELD', $slot->fresh()->status);
         $this->post(route('booking.cancel', $booking))->assertConflict();

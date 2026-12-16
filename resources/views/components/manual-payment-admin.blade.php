@@ -2,14 +2,13 @@
 @if($payment->provider === 'manual' && $payment->status === 'PENDING' && $payment->booking->expires_at->isFuture())
     <section class="stack manual-admin">
         @if($payment->payment_details === null)
-            <form class="stack" method="post" action="{{ route('admin.payment.instructions', $payment) }}">
+            <form class="stack" method="post" enctype="multipart/form-data" action="{{ route('admin.payment.instructions', $payment) }}">
                 @csrf
-                <label>{{ $payment->method === 'QRIS' ? 'Payload QRIS dinamis resmi' : 'Instruksi pembayaran' }}
-                    <textarea name="payment_details" required maxlength="{{ $payment->method === 'QRIS' ? 512 : 600 }}"></textarea>
-                </label>
                 @if($payment->method === 'QRIS')
-                    <small class="muted">Buat QRIS sebesar <x-idr :amount="$payment->amount" /> di aplikasi merchant, lalu masukkan teks hasil pemindaian QR tersebut.</small>
+                    <label>Foto QRIS <input type="file" name="qris_image" accept="image/png,image/jpeg,image/webp" required></label>
+                    <small class="muted">Buat QRIS dengan nominal <x-idr :amount="$payment->amount" /> di aplikasi merchant, lalu unggah fotonya (PNG, JPG, atau WebP, maksimal 1 MB).</small>
                 @else
+                    <label>Instruksi pembayaran <textarea name="payment_details" required maxlength="600"></textarea></label>
                     <small class="muted">Cantumkan penyedia, nomor tujuan, nama penerima, dan nominal. Gunakan nomor VA yang sudah diterbitkan bank untuk metode VA.</small>
                 @endif
                 <button class="button secondary" type="submit">Kirim instruksi</button>

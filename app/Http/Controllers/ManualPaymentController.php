@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Models\Payment;
-use App\Rules\DynamicQris;
 use App\Services\BookingService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -18,21 +17,28 @@ class ManualPaymentController extends Controller
 {
     public function instructions(Request $request, Payment $payment): RedirectResponse
     {
-        $data = $request->validate([
-            'payment_details' => $payment->method === 'QRIS'
-                ? ['bail', 'required', 'string', 'max:512', new DynamicQris($payment->amount)]
-                : ['required', 'string', 'max:600'],
-        ]);
+        if ($payment->method === 'QRIS') {
+            $request->validate([
+                'qris_image' => ['bail', 'required', 'image', 'mimetypes:image/png,image/jpeg,image/webp', 'max:1024'],
+            ]);
+            $image = $request->file('qris_image');
+            $contents = $image->get();
+            $data = [
+                'payment_details' => 'Foto QRIS tersedia.',
+                'qris_image' => 'data:'.$image->getMimeType().';base64,'.base64_encode($contents),
+                'instruction_digest' => hash('sha256', $contents),
+            ];
+        } else {
+            $data = $request->validate(['payment_details' => ['required', 'string', 'max:600']]);
+        }
 
         try {
             $this->updatePending($payment, function (Payment $pending) use ($data) {
                 abort_if($pending->payment_details !== null, 409, 'Instruksi yang sudah dikirim tidak dapat diganti.');
-                $pending->update($data + [
-                    'instruction_digest' => $pending->method === 'QRIS' ? hash('sha256', $data['payment_details']) : null,
-                ]);
+                $pending->update($data);
             });
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['payment_details' => 'QRIS ini sudah digunakan pada transaksi lain.']);
+            throw ValidationException::withMessages(['qris_image' => 'Foto QRIS ini sudah digunakan pada transaksi lain.']);
         }
 
         return back()->with('message', 'Instruksi pembayaran tersimpan.');

@@ -40,3 +40,13 @@ Thumbs.db
 !/graphify-out/GRAPH_REPORT.md
 
 /DESIGN MOBILE/
+/vercel-static/
+/.vercel/
+/.env.vercel-demo
+/.env.vercel.demo
+/deploy-update.bat
+/.vercelignore
+/vercel.json
+/api/index.php
+/scripts/vercel-assets.mjs
+/CA.pem

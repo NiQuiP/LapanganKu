@@ -11,9 +11,9 @@ class Payment extends Model
 
     protected $table = 'payments';
 
-    protected $fillable = ['booking_id', 'amount', 'method', 'provider', 'reference', 'status', 'paid_at', 'payment_details', 'payer_reference', 'verified_reference', 'instruction_digest'];
+    protected $fillable = ['booking_id', 'amount', 'method', 'provider', 'reference', 'status', 'paid_at', 'payment_details', 'payer_reference', 'verified_reference', 'instruction_digest', 'qris_image'];
 
-    protected $hidden = ['verified_reference', 'instruction_digest'];
+    protected $hidden = ['verified_reference', 'instruction_digest', 'qris_image'];
 
     protected $casts = ['paid_at' => 'immutable_datetime'];
 
