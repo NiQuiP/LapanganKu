@@ -125,6 +125,8 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 .auth-main { align-self: center; padding: clamp(30px,6vw,90px); max-width: 690px; width: 100%; }
 .auth-main h2 { font-size: 1.8rem; }
 .auth-main > p:last-child { margin-top: 22px; }
+.password-reset-links { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 28px; }
+.password-reset-links a { padding-block: 6px; }
 .dashboard { display: grid; grid-template-columns: 240px minmax(0,1fr); min-height: 100vh; }
 .sidebar { background: #112a3f; color: #dbe7ed; padding: 24px 14px; }
 .sidebar .brand { font-size: 1.24rem; }

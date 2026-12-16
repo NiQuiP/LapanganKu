@@ -8,6 +8,7 @@ use App\Http\Controllers\CourtController as Courts;
 use App\Http\Controllers\ManualPaymentController as ManualPayment;
 use App\Http\Controllers\MidtransWebhookController;
 use App\Http\Controllers\OwnerController as Owner;
+use App\Http\Controllers\PasswordResetController;
 use App\Http\Middleware\RequireRole;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +24,10 @@ Route::middleware('guest')->group(function () {
     Route::view('/register', 'auth.form')->name('register');
     Route::post('/login', [Session::class, 'login'])->middleware('throttle:login');
     Route::post('/register', [Session::class, 'register'])->middleware('throttle:5,1');
+    Route::view('/lupa-password', 'auth.password-reset')->name('password.request');
+    Route::post('/lupa-password', [PasswordResetController::class, 'send'])->middleware('throttle:password-email')->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'show'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:password-reset')->name('password.update');
 });
 Route::post('/logout', [Session::class, 'logout'])->middleware('auth')->name('logout');
 

@@ -48,6 +48,12 @@ Daftar dengan email baru untuk menguji registrasi. Seeder menyiapkan slot dua mi
 
 Selesaikan verifikasi sebelum batas pemesanan habis. Untuk laporan pembayaran yang terlambat, periksa mutasi dan selesaikan secara manual tanpa mengaktifkan kembali slot kedaluwarsa. Mode `mock` hanya tersedia di lingkungan lokal dan pengujian otomatis.
 
+## Lupa password
+
+Klik **Lupa password?** di halaman masuk dan masukkan email akun. Tautan reset berlaku 5 menit dan hanya dapat digunakan sekali. Setel `APP_URL` ke alamat aplikasi yang dibuka pengguna agar tautan mengarah ke host yang benar.
+
+Untuk pengujian lokal dengan `MAIL_MAILER=log`, ambil tautan dari `storage/logs/laravel.log`. Pada deployment, gunakan mailer pengiriman seperti `MAIL_MAILER=smtp` dan isi `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, serta `MAIL_FROM_ADDRESS` sesuai penyedia email. Simpan kredensial di environment deployment.
+
 ## Midtrans Snap Sandbox
 
 Aktifkan ekstensi PHP cURL. Dari Dashboard **Midtrans Sandbox**, salin Server Key dan Client Key ke `.env` lokal.

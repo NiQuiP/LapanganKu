@@ -23,6 +23,8 @@
         <x-password-field name="password" label="Kata sandi" :autocomplete="$register ? 'new-password' : 'current-password'" required />
         @if($register)
             <x-password-field name="password_confirmation" label="Ulangi kata sandi" autocomplete="new-password" required />
+        @else
+            <a class="text-link" href="{{ route('password.request') }}">Lupa password?</a>
         @endif
         <button class="button wide">{{ $register ? 'Daftar sekarang' : 'Masuk' }}</button>
     </form>
