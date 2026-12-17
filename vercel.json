@@ -3,7 +3,8 @@
     "git": {
         "deploymentEnabled": {
             "fix/portal-jadwal-open-mabar-no-deploy": false,
-            "fix/midtrans-only-no-deploy": false
+            "fix/midtrans-only-no-deploy": false,
+            "fix/mitra-revenue-no-deploy": false
         }
     }
 }

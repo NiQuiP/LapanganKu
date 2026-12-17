@@ -37,7 +37,7 @@ class OwnerController extends Controller
         return Payment::where('status', 'PAID')->whereRelation('booking.items.slot.court.venue', 'owner_id', $request->user()->id);
     }
 
-    public function dashboard(Request $request)
+    private function dailyRevenue(Request $request)
     {
         $paid = $this->paidFor($request)->where('paid_at', '>=', CarbonImmutable::today('Asia/Jakarta')->subDays(6)->utc())->get();
         $days = collect(range(6, 0))->mapWithKeys(fn ($offset) => [CarbonImmutable::today('Asia/Jakarta')->subDays($offset)->toDateString() => 0]);
@@ -46,14 +46,27 @@ class OwnerController extends Controller
             $days[$key] = ($days[$key] ?? 0) + $payment->amount;
         }
 
+        return $days;
+    }
+
+    public function dashboard(Request $request)
+    {
         $metrics = [
             'Booking hari ini' => $this->bookingsFor($request)->where('created_at', '>=', CarbonImmutable::today('Asia/Jakarta')->utc())->count(),
             'Pendapatan' => 'Rp '.number_format($this->paidFor($request)->sum('amount'), 0, ',', '.'),
             'Lapangan aktif' => $this->courtsFor($request)->where('is_active', true)->count(),
         ];
 
-        return $request->is('api/*') ? response()->json(['metrics' => $metrics, 'daily' => $days]) : view('management.dashboard', [
-            'title' => $request->routeIs('owner.revenue') ? 'Laporan pendapatan' : 'Overview performa venue', 'metrics' => $metrics, 'days' => $days,
+        return $request->is('api/*')
+            ? response()->json(['metrics' => $metrics, 'daily' => $this->dailyRevenue($request)])
+            : view('management.partner-dashboard', ['metrics' => $metrics]);
+    }
+
+    public function revenue(Request $request)
+    {
+        return view('management.partner-revenue', [
+            'total' => $this->paidFor($request)->sum('amount'),
+            'days' => $this->dailyRevenue($request),
         ]);
     }
 
