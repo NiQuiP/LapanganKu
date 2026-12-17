@@ -103,30 +103,32 @@ class BookingFlowTest extends TestCase
         $admin = User::factory()->create();
         $admin->forceFill(['role' => 'ADMIN'])->save();
         $sport = SportType::create(['name' => 'Badminton']);
-        $this->actingAs($owner)->post('/owner/lapangan', [
+        $this->actingAs($owner)->post('/mitra/lapangan', [
             'name' => 'Venue Baru', 'address' => 'Jakarta', 'description' => 'Venue indoor',
-        ])->assertRedirect('/owner/lapangan');
+        ])->assertRedirect('/mitra/lapangan');
         $venue = Venue::sole();
         $this->assertSame('PENDING', $venue->status);
-        $this->get('/owner/lapangan')->assertOk()->assertSee('Venue Baru');
-        $this->post('/owner/courts', [
+        $this->get('/mitra/lapangan')->assertOk()->assertSee('Venue Baru');
+        $this->post('/mitra/courts', [
             'venue_id' => $venue->id, 'sport_type_id' => $sport->id, 'name' => 'Lapangan A',
             'description' => 'Indoor', 'price_per_hour' => 100000, 'facilities' => 'Toilet, Parkir', 'is_active' => '1',
         ])->assertRedirect();
         $court = Court::sole();
         $this->assertSame(['Toilet', 'Parkir'], $court->facilities);
         $date = now('Asia/Jakarta')->addDay()->toDateString();
-        $this->post('/owner/jadwal', [
+        $this->post('/mitra/jadwal', [
             'court_id' => $court->id, 'date' => $date, 'from' => '9', 'to' => '11',
         ])->assertRedirect();
-        $this->get('/owner/jadwal?date='.$date)->assertOk()->assertSee('09:00')->assertSee('11:00');
+        $this->get('/mitra/jadwal?date='.$date)->assertOk()->assertSee('09:00')->assertSee('11:00');
         $this->assertDatabaseCount('time_slots', 3);
         $this->postJson('/api/owner/slots', [
             'court_id' => $court->id, 'date' => $date, 'from' => 21, 'to' => 21,
         ])->assertCreated()->assertJsonPath('created', 1);
-        $this->get('/owner')->assertOk();
-        $this->get('/owner/reservasi')->assertOk();
-        $this->get('/owner/pendapatan')->assertOk();
+        $this->get('/mitra')->assertOk()->assertViewIs('management.partner-dashboard');
+        $this->get('/mitra/reservasi')->assertOk();
+        $this->get('/mitra/pendapatan')->assertOk()->assertViewIs('management.partner-revenue')
+            ->assertSee('Grafik pendapatan 7 hari terakhir');
+        $this->get('/owner/jadwal?date='.$date)->assertRedirect('/mitra/jadwal?date='.$date);
         $this->get('/lapangan/'.$court->id)->assertNotFound();
         $this->get('/open-mabar')->assertOk()->assertDontSee($court->name);
         $this->actingAs($admin)->patch('/admin/mitra/'.$venue->id, ['status' => 'APPROVED'])->assertRedirect();
@@ -267,8 +269,8 @@ class BookingFlowTest extends TestCase
         $this->actingAs($owner)->postJson('/api/owner/courts', $payload + ['facilities' => [' Parkir ', 'WiFi', ' ']])
             ->assertCreated()->assertJsonPath('facilities', ['Parkir', 'WiFi']);
 
-        $url = '/owner/lapangan';
-        $this->from($url)->post('/owner/courts', array_replace($payload, [
+        $url = '/mitra/lapangan';
+        $this->from($url)->post('/mitra/courts', array_replace($payload, [
             'description' => '', 'facilities' => 'Parkir, WiFi lama', 'is_active' => '0',
         ]))->assertRedirect($url)->assertSessionHasErrors('description');
         $this->get($url)->assertOk()->assertSee('value="Lapangan baru"', false)
@@ -285,7 +287,7 @@ class BookingFlowTest extends TestCase
         $first->update(['hold_expires_at' => $expired]);
         $second->update(['hold_expires_at' => $expired]);
         $date = $first->start_at->tz('Asia/Jakarta')->toDateString();
-        $this->actingAs($owner)->get('/owner/jadwal?date='.$date.'&court='.Str::uuid())->assertOk()
+        $this->actingAs($owner)->get('/mitra/jadwal?date='.$date.'&court='.Str::uuid())->assertOk()
             ->assertSee(route('owner.slots.update', $first), false)
             ->assertSee('name="court_id" value="'.$court->id.'"', false);
 

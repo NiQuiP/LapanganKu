@@ -37,7 +37,7 @@ Gunakan kredensial berikut pada database demo lokal yang sudah diperbarui. Insta
 | Peran | Email | Kata sandi | Halaman |
 | --- | --- | --- | --- |
 | Pelanggan | customer@lapanganku.test | `Lapanganku-Customer123` | /lapangan |
-| Mitra | mitra@lapanganku.test | `Lapanganku-Mitra123` | /owner |
+| Mitra | mitra@lapanganku.test | `Lapanganku-Mitra123` | /mitra |
 | Admin | admin@lapanganku.test | `Lapanganku-Admin123` | /admin |
 
 Daftar dengan email baru untuk menguji registrasi. Seeder menyiapkan slot dua minggu ke depan dan bisa dijalankan ulang. Pembayaran menggunakan Midtrans Snap Sandbox. Mode `mock` hanya tersedia di lingkungan lokal dan pengujian otomatis.

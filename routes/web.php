@@ -61,7 +61,7 @@ Route::middleware(['auth', RequireRole::class])->group(function () {
     Route::patch('/notifikasi/{notification}', [Account::class, 'read'])->name('notifications.read');
 });
 
-Route::prefix('owner')->name('owner.')->middleware(['auth', RequireRole::class.':OWNER'])->group(function () {
+Route::prefix('mitra')->name('owner.')->middleware(['auth', RequireRole::class.':OWNER'])->group(function () {
     Route::get('/', [Owner::class, 'dashboard'])->name('dashboard');
     Route::get('/lapangan', [Owner::class, 'venues'])->name('venues');
     Route::get('/lapangan/baru', [Owner::class, 'newVenue'])->name('venues.new');
@@ -75,8 +75,11 @@ Route::prefix('owner')->name('owner.')->middleware(['auth', RequireRole::class.'
     Route::patch('/jadwal/{slot}', [Owner::class, 'updateSlot'])->name('slots.update');
     Route::delete('/jadwal/{slot}', [Owner::class, 'deleteSlot'])->name('slots.delete');
     Route::get('/reservasi', [Owner::class, 'reservations'])->name('reservations');
-    Route::get('/pendapatan', [Owner::class, 'dashboard'])->name('revenue');
+    Route::get('/pendapatan', [Owner::class, 'revenue'])->name('revenue');
 });
+
+Route::get('/owner/{path?}', fn () => redirect(preg_replace('#^/owner#', '/mitra', request()->getRequestUri(), 1)))
+    ->where('path', '.*');
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', RequireRole::class.':ADMIN'])->group(function () {
     Route::get('/', [Admin::class, 'dashboard'])->name('dashboard');
